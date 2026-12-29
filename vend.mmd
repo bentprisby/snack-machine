@@ -1,15 +1,22 @@
-flowchart LR
-    A([Customer action]) -->|Pick or switch| P[Select stocked snack]
-    A -->|Add cash| C[Add accepted amount]
-    P --> Q{Snack selected and<br/>credit covers price?}
-    C --> Q
-    Q -->|No| W[Wait for next action]
-    Q -->|Yes| B[Enable Buy]
-    B -->|Press Buy| D[Remove one item<br/>Return credit minus price]
-    A -->|Cancel or refund| R[Return all credit]
-    D --> Z([Clear credit<br/>and selection])
-    R --> Z
+stateDiagram-v2
+    direction LR
+    [*] --> Idle
+    Idle --> Service : Enter service
+    Service --> Service : Save or randomize
+    Service --> Idle : Exit
+    Idle --> Funded : Pay
+    Funded --> Funded : Pay
+    Funded --> Idle : Cancel
+    Idle --> Selected : Pick
+    Funded --> Selected : Pick · short
+    Funded --> Ready : Pick · covered
+    Selected --> Selected : Pay or pick · short
+    Selected --> Ready : Pay or pick · covered
+    Ready --> Ready : Pay or pick · covered
+    Ready --> Selected : Pick · short
+    Selected --> Idle : Cancel
+    Ready --> Idle : Buy or cancel
     classDef dark fill:#24251f,color:#fff,stroke:#24251f
     classDef buy fill:#ff5729,color:#161712,stroke:#ff5729
-    class A,Z dark
-    class B buy
+    class Idle dark
+    class Ready buy

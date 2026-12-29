@@ -112,51 +112,73 @@ function table(rows) {
     "</table></div>"
   );
 }
+const transitions = [
+  [
+    "From",
+    "Pay",
+    "Pick / switch",
+    "Buy",
+    "Cancel",
+    "Enter service",
+    "Save / randomize",
+    "Exit",
+  ],
+  ["Idle", "Funded", "Selected", "—", "—", "Service", "—", "—"],
+  ["Funded", "Funded", "Check", "—", "Idle", "—", "—", "—"],
+  ["Selected", "Check", "Check", "—", "Idle", "—", "—", "—"],
+  ["Ready", "Ready", "Check", "Idle", "Idle", "—", "—", "—"],
+  ["Service", "—", "—", "—", "—", "—", "Service", "Idle"],
+];
 function chart() {
-  return `<div class="chart"><img src="vend.svg?v=6" alt="Pick a snack and insert cash in either order. Once credit covers the price, buy to receive the snack and change. Cancel to return all credit.">
- <div class="notes"><p><b>Switch snacks</b>Keep credit and check the new price.</p><p><b>Cancel before buying</b>Return all credit and clear the selection.</p><p><b>Service</b>Only available when idle. Sales pause until exit.</p></div></div>`;
+  return `<div class="chart"><img src="vend.svg?v=7" alt="A new session starts in Idle. Paying first leads to Funded. Picking first leads to Selected. Covering the selected price leads to Ready. Buy or cancel returns to Idle. Enter service from Idle and exit back to Idle.">
+ <div class="notes"><p><b>Pick</b>Choose or switch to a stocked snack. Keep the credit.</p><p><b>Short</b>Credit is below the selected price after the action.</p><p><b>Covered</b>Credit equals or exceeds the price. Press Buy to dispense.</p></div></div>`;
 }
 const docs = {
   code: () => `<h1>Code</h1><div id="reader"></div>`,
   present: () =>
-    `<div class="heading"><h1>Checkout algorithm</h1><a href="#algorithm">Exit presentation</a></div>${chart()}<button onclick="document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()">Toggle full screen</button><a href="vend.mmd?v=6" download>Download Mermaid</a>`,
-  algorithm:
-    () => `<div class="heading"><h1>Algorithm</h1><a href="#present">Present diagram ↗</a></div>
- <p>Pick a snack and add cash in either order. Vend checks the balance after each choice or payment. Only pressing Buy completes the sale.</p>
+    `<div class="heading"><h1>Vend state model</h1><a href="#states">Exit presentation</a></div>${chart()}<button onclick="document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()">Toggle full screen</button><a href="vend.mmd?v=7" download>Download Mermaid</a>`,
+  states:
+    () => `<div class="heading"><h1>State model</h1><a href="#present">Present diagram ↗</a></div>
+ <p>Current state · <strong>${state(m)}</strong>. A new session starts in Idle. Reloading restores the saved session.</p>
  ${chart()}
- <h2>How checkout works</h2>
+ <h2>What each state means</h2>
  ${table([
-   ["Action", "Check", "Result"],
+   ["State", "Selection", "Credit", "What you can do"],
+   ["Idle", "None", "$0", "Pick a snack, add cash or enter service."],
    [
-     "Pick or switch",
-     "The slot has stock.",
-     "Select that slot and keep the current credit.",
+     "Funded",
+     "None",
+     "Above $0",
+     "Pick a snack, add cash within the limit or cancel.",
    ],
    [
-     "Add cash",
-     "Accept 1¢, 5¢, 10¢, 25¢, $1 or $5 up to $10 total.",
-     "Add the payment to credit. Reject the entire payment if it exceeds the limit.",
+     "Selected",
+     "Stocked snack",
+     "Below price, including $0",
+     "Add cash, switch snacks or cancel.",
    ],
    [
-     "Check balance",
-     "Is a snack selected?",
-     "If so, show the amount still due or the change due. Otherwise wait for a selection.",
+     "Ready",
+     "Stocked snack",
+     "At least the price",
+     "Buy, add cash within the limit, switch snacks or cancel.",
    ],
    [
-     "Buy",
-     "A snack is selected, stock is available and credit covers the price.",
-     "Subtract one item, return credit minus price and clear the order.",
-   ],
-   [
-     "Cancel or refund",
-     "A selection or credit exists.",
-     "Return all credit and clear the order. Stock stays the same.",
+     "Service",
+     "None",
+     "$0",
+     "Refill, edit or randomize prices, or exit. Sales are paused.",
    ],
  ])}
- <p><b>Example</b> · A $3.25 snack costs 325 cents. Paying $5 leaves 175 cents in change after Buy. Canceling before purchase returns the full $5.</p>
- <h2>Service and logging</h2>
- <p>With no selection or credit, open Service to refill slots up to 10 items, set a price from $1 to $5.50 or randomize all prices in 25¢ steps. Exit to resume sales.</p>
- <p>Vend logs each accepted action and saves the machine in this browser. Rejected actions leave the machine and log unchanged.</p>`,
+ <h2>Transition matrix</h2>
+ <p>Read across from the current state. <b>Check</b> means Selected if short or Ready if covered. A dash means the action is blocked.</p>
+ ${table(transitions)}
+ <p><b>Example</b> · Pay $3 and pick a $2 snack to reach Ready. Switch to a $3.25 snack to return to Selected. Add 25¢ to reach Ready again.</p>
+ <h2>Transaction rules</h2>
+ <p><b>Pay</b> · Accept 1¢, 5¢, 10¢, 25¢, $1 or $5. Reject any payment that would take credit above $10.</p>
+ <p><b>Buy</b> · Dispense one item, reduce stock by one and return credit minus price. <b>Cancel</b> returns all credit without changing stock. Both clear the selection and credit.</p>
+ <p><b>Service</b> · Refill up to 10 items per slot, set a price from $1 to $5.50 or randomize all prices in 25¢ steps.</p>
+ <p>Only accepted actions appear in the log. A loop means the state name stays the same, even if credit, stock or price changes.</p>`,
   model:
     () => `<h1>Data model</h1><p>This browser stores one session, 35 slots and an activity log. Money is stored in cents.</p>${table(
       [
@@ -257,8 +279,8 @@ const docs = {
 const active = "active";
 function render() {
   const page =
-    location.hash === "#states"
-      ? "algorithm"
+    location.hash === "#algorithm"
+      ? "states"
       : location.hash.slice(1) || "simulator";
   document
     .querySelectorAll("nav a")

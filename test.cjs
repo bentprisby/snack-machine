@@ -15,13 +15,13 @@ require("node:vm").runInNewContext(
   fs.readFileSync("machine.js", "utf8") +
     "\n" +
     fs.readFileSync("app.js", "utf8") +
-    "\nthis.api={act,m,state,docs}",
+    "\nthis.api={act,m,state,docs,transitions,initial}",
   context,
 );
 const { act, m, state, docs } = context.api;
 const doAction = (...args) => act(m, ...args);
 assert.equal(root.innerHTML.match(/class="slot"/g).length, 35);
-for (const name of ["algorithm", "model", "stories"])
+for (const name of ["states", "model", "stories"])
   assert.ok(docs[name]().includes("<table>"));
 for (const row of "ABCDE")
   for (const col of "1234567") {
@@ -63,8 +63,8 @@ const stories = docs.stories();
 assert.equal((stories.match(/<tr>/g) || []).length, 13);
 for (const topic of ["change runs out", "snack gets stuck", "1,000 machines"])
   assert.ok(stories.includes(topic));
-assert.match(docs.algorithm(), /325 cents/);
-assert.match(docs.present(), /#algorithm/);
+assert.match(docs.states(), /Transition matrix/);
+assert.match(docs.present(), /#states/);
 assert.ok(
   fs
     .readFileSync("README.md", "utf8")
@@ -118,4 +118,70 @@ doAction("pick", "A1");
 assert.equal(doAction("buy").returned, 175);
 assert.equal(doAction("buy"), undefined);
 assert.equal(doAction("pick", "A1"), undefined);
-console.log("All checks passed");
+
+// Exercise each matrix cell with real actions, including both price outcomes.
+const { initial, transitions } = context.api;
+const samples = {
+  Idle: [null, 0],
+  Funded: [null, 200],
+  Selected: ["A2", 200],
+  Ready: ["A1", 200],
+  Service: [null, 0],
+};
+const actions = [
+  [
+    ["pay", null, 1],
+    ["pay", null, 100],
+  ],
+  [
+    ["pick", "A1"],
+    ["pick", "A2"],
+  ],
+  [["buy"]],
+  [["cancel"]],
+  [["enter"]],
+  [["save", "A1", { qty: 10, price: 350 }], ["shuffle"]],
+  [["exit"]],
+];
+const observed = new Set();
+for (const [from, ...cells] of transitions.slice(1)) {
+  assert.equal(cells.length, actions.length);
+  cells.forEach((cell, i) => {
+    const destinations = new Set();
+    for (const args of actions[i]) {
+      const machine = initial();
+      machine.slots.A1.price = 200;
+      machine.slots.A2.price = 300;
+      [machine.id, machine.credit] = samples[from];
+      machine.service = from === "Service";
+      assert.equal(state(machine), from);
+      const before = JSON.stringify(machine);
+      const event = act(machine, ...args);
+      if (cell === "—") {
+        assert.equal(event, undefined);
+        assert.equal(JSON.stringify(machine), before);
+      } else {
+        assert.equal(event.from, from);
+        assert.equal(event.to, state(machine));
+        assert.equal(machine.events.length, 1);
+        destinations.add(event.to);
+        observed.add(from + " --> " + event.to);
+      }
+    }
+    assert.deepEqual(
+      destinations,
+      new Set(
+        cell === "Check" ? ["Selected", "Ready"] : cell === "—" ? [] : [cell],
+      ),
+      from + " " + transitions[0][i + 1],
+    );
+  });
+}
+const diagram = fs.readFileSync("vend.mmd", "utf8");
+assert.match(diagram, /\[\*\] --> Idle/);
+assert.deepEqual(new Set(diagram.match(/\w+ --> \w+/g)), observed);
+console.log(
+  "All checks passed: 35 matrix cells and " +
+    observed.size +
+    " distinct state pairs.",
+);
