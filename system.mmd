@@ -1,0 +1,29 @@
+---
+config:
+  htmlLabels: false
+  theme: base
+  themeVariables:
+    fontFamily: Arial, sans-serif
+    fontSize: 16px
+    lineColor: '#63655f'
+    edgeLabelBackground: '#ffffff'
+  flowchart:
+    htmlLabels: false
+    curve: stepBefore
+    rankSpacing: 50
+    nodeSpacing: 32
+---
+flowchart LR
+  customer("Customer<br/>Pick and pay") --> controls("Controls<br/>Take requests")
+  operator("Operator<br/>Restock and price") --> controls
+  controls --> rules("Rules<br/>Check stock, cash<br/>and mode")
+  rules --> display("Screen<br/>Show result<br/>and change")
+  rules --> storage[("Browser storage<br/>Inventory,<br/>session and log")]
+  storage -.-> rules
+  classDef person fill:#f6f5ee,stroke:#aeaFA7,color:#22231f
+  classDef core fill:#22231f,stroke:#22231f,color:#ffffff
+  classDef output fill:#ffe7da,stroke:#ed754b,color:#22231f
+  class customer,operator person
+  class controls,display output
+  class rules core
+  class storage person

@@ -134,98 +134,55 @@ function chart() {
  <div class="notes"><p><b>Pick</b>Choose or switch to a stocked snack. Keep the credit.</p><p><b>Short</b>Credit is below the selected price after the action.</p><p><b>Covered</b>Credit equals or exceeds the price. Press Buy to dispense.</p></div></div>`;
 }
 function dataModel() {
-  const code = m.id ?? "A1";
-  const slot = m.slots[code];
-  const current = state(m);
-  const reason = m.service
-    ? "Sales are paused until service mode ends."
-    : !m.id
-      ? "Choose an in-stock snack to compare its price with your credit."
-      : current === "Ready"
-        ? `${money(m.credit)} covers ${money(slot.price)}. Buy will return ${money(m.credit - slot.price)} in change.`
-        : `${money(m.credit)} is short of ${money(slot.price)}. Add ${money(slot.price - m.credit)} to buy this snack.`;
-  const literal = (value) =>
-    JSON.stringify(value).replaceAll("&", "&amp;").replaceAll("<", "&lt;");
-  const fields = (rows) =>
-    `<dl>${rows
-      .map(
-        ([key, value, description, type]) =>
-          `<div><dt><code>${key}</code><small>${type ?? (typeof value === "number" ? "integer" : typeof value)}</small></dt><dd><code>${literal(value)}</code></dd><dd>${description}</dd></div>`,
-      )
-      .join("")}</dl>`;
-  const event = m.events[0] ?? {
-    type: "pay",
-    id: null,
-    amount: 100,
-    returned: 0,
-    credit: 100,
-    from: "Idle",
-    to: "Funded",
-    message: "Inserted $1.00",
-    time: "2026-01-01T12:00:00.000Z",
-  };
   return `<section class="model">
     <h1>Data model</h1>
-    <p><code>m</code> holds the machine’s data in this browser. The values below reflect your session. Money is stored in whole cents.</p>
+    <p>The machine tracks what’s in each slot, what the customer chooses and what happens after each action.</p>
+    <h2>Example purchase</h2>
     <div class="model-grid">
-      <section><h2>Current session <code>m</code></h2>
-        ${fields([
-          [
-            "m.id",
-            m.id,
-            "Selected slot code, or null if nothing is selected.",
-            "string or null",
-          ],
-          [
-            "m.credit",
-            m.credit,
-            money(m.credit) + " available to spend. The limit is $10.",
-          ],
-          [
-            "m.service",
-            m.service,
-            "When true, the machine pauses sales for maintenance.",
-          ],
-        ])}
+      <section>
+        <h3><span>1</span> Before the purchase</h3>
+        <dl>
+          <div><dt>Slot A1</dt><dd>Classic Chips</dd></div>
+          <div><dt>Price per bag</dt><dd>$2.00</dd></div>
+          <div><dt>Bags in stock</dt><dd>7</dd></div>
+        </dl>
       </section>
-      <section><h2>${m.id ? "Selected slot" : "Example slot"} <code>m.slots.${code}</code></h2>
-        ${fields([
-          [
-            "name",
-            slot.name,
-            "Snack in this slot. Each of the 35 codes identifies one slot.",
-          ],
-          [
-            "price",
-            slot.price,
-            money(slot.price) + " per item. Prices range from $1 to $5.50.",
-          ],
-          ["qty", slot.qty, "Items remaining out of 10. Zero means sold out."],
-        ])}
+      <section>
+        <h3><span>2</span> Customer choice &amp; payment</h3>
+        <dl>
+          <div><dt>Selected slot</dt><dd>A1</dd></div>
+          <div><dt>Money inserted</dt><dd>$3.00</dd></div>
+          <div><dt>Machine status</dt><dd>Ready to buy</dd></div>
+        </dl>
+      </section>
+      <section>
+        <h3><span>3</span> After the purchase</h3>
+        <dl>
+          <div><dt>Dispensed</dt><dd>1 bag</dd></div>
+          <div><dt>Change returned</dt><dd>$1.00</dd></div>
+          <div><dt>Bags left in A1</dt><dd>6</dd></div>
+        </dl>
       </section>
     </div>
-    <div class="model-state"><code>state(m) → ${current}</code><span><b>Buy is ${current === "Ready" ? "enabled" : "disabled"}.</b> ${reason}</span></div>
-    <details><summary>Activity log <code>m.events</code> · ${m.events.length} ${m.events.length === 1 ? "entry" : "entries"}</summary>
-      <p>Each accepted action adds a record to the front of the list. ${m.events.length ? "The latest record is <code>m.events[0]</code>." : "The log is empty. This example shows a $1 payment."}</p>
-      ${fields([
-        ["type", event.type, "Action the machine accepted."],
-        ["id", event.id, "Slot involved, if any.", "string or null"],
-        [
-          "amount",
-          event.amount,
-          "Payment inserted or purchase price, in cents.",
-        ],
-        ["returned", event.returned, "Change or refund, in cents."],
-        ["credit", event.credit, "Credit after the action, in cents."],
-        ["from", event.from, "State before the action."],
-        ["to", event.to, "State after the action."],
-        ["message", event.message, "Description shown in the log."],
-        ["time", event.time, "Time of the action in UTC."],
-      ])}
-    </details>
+    <p class="model-log"><strong>Activity log</strong> The machine records the selection, each payment and the sale. It then clears the selection and resets the balance to $0.00.</p>
   </section>`;
 }
 const docs = {
+  design: () => `<section class="model design">
+    <h1>System design</h1>
+    <p>The simulator runs in your browser. It checks each request and saves accepted changes. The dotted arrow shows how it restores saved data when you reload.</p>
+    <picture>
+      <source media="(max-width: 760px)" srcset="system-mobile.svg">
+      <img src="system.svg" alt="Customers and operators use the machine controls. The machine checks service mode, stock and balance, then updates the screen and saves accepted changes in the browser. Reloading restores the saved machine.">
+    </picture>
+    <h2>Example purchase</h2>
+    <div class="model-grid">
+      <section><h3><span>1</span> Request</h3><p>The customer selects A1, inserts $3.00 and presses Buy.</p></section>
+      <section><h3><span>2</span> Decision</h3><p>A1 has 7 bags of chips. The machine checks that sales are open and $3.00 covers the $2.00 price.</p></section>
+      <section><h3><span>3</span> Result</h3><p>The machine dispenses one bag and returns $1.00. It records the sale and updates A1 from 7 bags to 6.</p></section>
+    </div>
+    <p class="model-log"><strong>If the customer inserts only $1.00</strong> Buy stays disabled. The customer can add another $1.00 or cancel for a refund. All 7 bags stay in stock.</p>
+  </section>`,
   code: () => `<h1>Code</h1><div id="reader"></div>`,
   present: () =>
     `<div class="heading"><h1>Vend state model</h1><a href="#states">Exit presentation</a></div>${chart()}<button onclick="document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()">Toggle full screen</button><a href="vend.mmd?v=7" download>Download Mermaid</a>`,

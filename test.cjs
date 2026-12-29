@@ -19,16 +19,11 @@ require("node:vm").runInNewContext(
   context,
 );
 const { act, m, state, docs } = context.api;
-assert.match(docs.model(), /Example slot.*m.slots.A1/);
-assert.match(docs.model(), /The log is empty/);
-act(m, "pick", "A2");
-assert.match(docs.model(), /Selected slot.*m.slots.A2/);
-assert.match(docs.model(), /state\(m\) → Selected/);
-assert.match(docs.model(), /m.events\[0\]/);
-act(m, "pay", null, 500);
-act(m, "pay", null, 100);
-assert.match(docs.model(), /Buy is enabled/);
-Object.assign(m, context.api.initial());
+assert.match(docs.design(), /system.svg/);
+assert.match(docs.design(), /system-mobile.svg/);
+assert.match(docs.model(), /Example purchase/);
+assert.match(docs.model(), /Live inventory/);
+assert.doesNotMatch(docs.model(), /<code>/);
 const doAction = (...args) => act(m, ...args);
 assert.equal(root.innerHTML.match(/class="slot"/g).length, 35);
 for (const name of ["states", "model", "stories"])

@@ -629,82 +629,108 @@ body:has(article > button) header,
   }
 }
 
+.model > p {
+  font-size: clamp(17px, 1.5vw, 20px);
+}
 .model-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 410px), 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 16px;
-  margin-top: 22px;
 }
-.model-grid section,
-.model details {
+.model-grid section {
   background: white;
   border: 1px solid var(--line);
 }
-.model h2,
-.model summary {
-  margin: 0;
-  padding: 14px 18px;
-  font-size: 18px;
-  font-weight: 700;
-  letter-spacing: -0.4px;
-}
-.model h2 {
+.model h3 {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  gap: 12px;
+  margin: 0;
+  padding: 16px;
+  font-size: clamp(17px, 1.4vw, 20px);
+  letter-spacing: -0.4px;
   background: var(--ink);
   color: white;
 }
-.model h2 code {
-  color: #ffae92;
-  font-size: 15px;
+.model h3 span {
+  flex: none;
+  border-radius: 50%;
+  background: #ffae92;
+  color: var(--ink);
+  width: 30px;
+  line-height: 30px;
+  text-align: center;
 }
 .model dl,
 .model dd {
   margin: 0;
 }
 .model dl div {
-  display: grid;
-  grid-template-columns: auto 1fr;
+  display: flex;
+  justify-content: space-between;
   align-items: baseline;
-  padding: 12px 18px;
-  gap: 4px 12px;
+  gap: 10px;
+  padding: 15px 16px;
+  font-size: clamp(16px, 1.4vw, 19px);
   border-top: 1px solid var(--line);
 }
-.model dt,
-.model dd code {
+.model dd {
   font-weight: 700;
-}
-.model dd:first-of-type {
   text-align: right;
-  color: #aa3515;
-  overflow-wrap: anywhere;
 }
-.model dd:last-child {
-  grid-column: 1 / -1;
-  color: #55574f;
-  font-size: 14px;
-}
-.model-state {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px 24px;
+.model .model-log {
   background: #ffe7da;
   border-left: 4px solid var(--accent);
   padding: 16px;
-  margin: 16px 0;
+  margin-top: 16px;
+  font-size: 17px;
 }
-.model-state code {
-  font-weight: bold;
+.model-log strong {
+  margin-right: 12px;
 }
-.model summary {
-  cursor: pointer;
+@media (max-width: 1020px) {
+  .model-grid {
+    grid-template-columns: 1fr;
+  }
 }
-.model details p {
-  margin: 0 18px 16px;
+.design picture {
+  display: block;
+  background: white;
+  border: 1px solid var(--line);
+  padding: 12px;
+  margin-top: 20px;
 }
-.model dt small {
-  margin-left: 10px;
-  color: #656660;
-  font-weight: 400;
+.design img {
+  display: block;
+  width: 100%;
+  max-width: 1160px;
+  margin: auto;
+}
+.design .model-grid p {
+  padding: 4px 16px;
+  font-size: 17px;
+}
+@media (max-width: 760px) {
+  .design img {
+    max-width: 400px;
+  }
+}
+@media (min-width: 651px) and (max-width: 850px) {
+  nav {
+    gap: 12px;
+  }
+  nav a {
+    font-size: 13px;
+  }
+}
+@media (max-width: 650px) {
+  header nav {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 0;
+  }
+  header nav a {
+    justify-content: center;
+    font-size: 13px;
+  }
 }
