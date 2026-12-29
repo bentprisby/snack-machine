@@ -133,6 +133,98 @@ function chart() {
   return `<div class="chart"><img src="vend.svg?v=7" alt="A new session starts in Idle. Paying first leads to Funded. Picking first leads to Selected. Covering the selected price leads to Ready. Buy or cancel returns to Idle. Enter service from Idle and exit back to Idle.">
  <div class="notes"><p><b>Pick</b>Choose or switch to a stocked snack. Keep the credit.</p><p><b>Short</b>Credit is below the selected price after the action.</p><p><b>Covered</b>Credit equals or exceeds the price. Press Buy to dispense.</p></div></div>`;
 }
+function dataModel() {
+  const code = m.id ?? "A1";
+  const slot = m.slots[code];
+  const current = state(m);
+  const reason = m.service
+    ? "Sales are paused until service mode ends."
+    : !m.id
+      ? "Choose an in-stock snack to compare its price with your credit."
+      : current === "Ready"
+        ? `${money(m.credit)} covers ${money(slot.price)}. Buy will return ${money(m.credit - slot.price)} in change.`
+        : `${money(m.credit)} is short of ${money(slot.price)}. Add ${money(slot.price - m.credit)} to buy this snack.`;
+  const literal = (value) =>
+    JSON.stringify(value).replaceAll("&", "&amp;").replaceAll("<", "&lt;");
+  const fields = (rows) =>
+    `<dl>${rows
+      .map(
+        ([key, value, description, type]) =>
+          `<div><dt><code>${key}</code><small>${type ?? (typeof value === "number" ? "integer" : typeof value)}</small></dt><dd><code>${literal(value)}</code></dd><dd>${description}</dd></div>`,
+      )
+      .join("")}</dl>`;
+  const event = m.events[0] ?? {
+    type: "pay",
+    id: null,
+    amount: 100,
+    returned: 0,
+    credit: 100,
+    from: "Idle",
+    to: "Funded",
+    message: "Inserted $1.00",
+    time: "2026-01-01T12:00:00.000Z",
+  };
+  return `<section class="model">
+    <h1>Data model</h1>
+    <p><code>m</code> holds the machine’s data in this browser. The values below reflect your session. Money is stored in whole cents.</p>
+    <div class="model-grid">
+      <section><h2>Current session <code>m</code></h2>
+        ${fields([
+          [
+            "m.id",
+            m.id,
+            "Selected slot code, or null if nothing is selected.",
+            "string or null",
+          ],
+          [
+            "m.credit",
+            m.credit,
+            money(m.credit) + " available to spend. The limit is $10.",
+          ],
+          [
+            "m.service",
+            m.service,
+            "When true, the machine pauses sales for maintenance.",
+          ],
+        ])}
+      </section>
+      <section><h2>${m.id ? "Selected slot" : "Example slot"} <code>m.slots.${code}</code></h2>
+        ${fields([
+          [
+            "name",
+            slot.name,
+            "Snack in this slot. Each of the 35 codes identifies one slot.",
+          ],
+          [
+            "price",
+            slot.price,
+            money(slot.price) + " per item. Prices range from $1 to $5.50.",
+          ],
+          ["qty", slot.qty, "Items remaining out of 10. Zero means sold out."],
+        ])}
+      </section>
+    </div>
+    <div class="model-state"><code>state(m) → ${current}</code><span><b>Buy is ${current === "Ready" ? "enabled" : "disabled"}.</b> ${reason}</span></div>
+    <details><summary>Activity log <code>m.events</code> · ${m.events.length} ${m.events.length === 1 ? "entry" : "entries"}</summary>
+      <p>Each accepted action adds a record to the front of the list. ${m.events.length ? "The latest record is <code>m.events[0]</code>." : "The log is empty. This example shows a $1 payment."}</p>
+      ${fields([
+        ["type", event.type, "Action the machine accepted."],
+        ["id", event.id, "Slot involved, if any.", "string or null"],
+        [
+          "amount",
+          event.amount,
+          "Payment inserted or purchase price, in cents.",
+        ],
+        ["returned", event.returned, "Change or refund, in cents."],
+        ["credit", event.credit, "Credit after the action, in cents."],
+        ["from", event.from, "State before the action."],
+        ["to", event.to, "State after the action."],
+        ["message", event.message, "Description shown in the log."],
+        ["time", event.time, "Time of the action in UTC."],
+      ])}
+    </details>
+  </section>`;
+}
 const docs = {
   code: () => `<h1>Code</h1><div id="reader"></div>`,
   present: () =>
@@ -179,27 +271,7 @@ const docs = {
  <p><b>Buy</b> · Dispense one item, reduce stock by one and return credit minus price. <b>Cancel</b> returns all credit without changing stock. Both clear the selection and credit.</p>
  <p><b>Service</b> · Refill up to 10 items per slot, set a price from $1 to $5.50 or randomize all prices in 25¢ steps.</p>
  <p>Only accepted actions appear in the log. A loop means the state name stays the same, even if credit, stock or price changes.</p>`,
-  model:
-    () => `<h1>Data model</h1><p>This browser stores one session, 35 slots and an activity log. Money is stored in cents.</p>${table(
-      [
-        ["Record", "Fields", "Rules"],
-        [
-          "Slot",
-          "Code, snack, price, quantity",
-          "A1–E7 · $1–$5.50 · 0–10 items",
-        ],
-        [
-          "Session",
-          "Selected code, credit, service mode",
-          "Credit ≤ $10. The selected snack’s price and session fields determine whether Buy is enabled.",
-        ],
-        [
-          "Event",
-          "Time, action, slot, amount, cash returned, credit, state change, details",
-          "One entry per accepted action.",
-        ],
-      ],
-    )}
+  model: () => `${dataModel()}
  <h2>Live inventory</h2>${table([
    ["Row", 1, 2, 3, 4, 5, 6, 7],
    ...Array.from("ABCDE", (r) => [
