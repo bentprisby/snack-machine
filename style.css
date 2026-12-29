@@ -801,3 +801,39 @@ body:has(article > button) header,
     background: transparent;
   }
 }
+.record-grid section {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.record-example {
+  background: var(--paper);
+  border-top: 1px solid var(--line);
+}
+.record-example summary {
+  background: white;
+  cursor: pointer;
+  padding: 12px 18px;
+  font-weight: 600;
+}
+.record-example summary code {
+  float: right;
+  color: #a93312;
+}
+.record-example pre {
+  background: var(--ink);
+  color: #fff4dd;
+  font: 14px/1.5 Menlo, monospace;
+  padding: 14px 18px;
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.record-example p {
+  background: var(--paper);
+}
+@media (min-width: 901px) {
+  .record-grid section:not(:last-child) pre {
+    min-height: 175px;
+  }
+}

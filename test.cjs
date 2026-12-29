@@ -35,7 +35,18 @@ for (const field of [
 ])
   assert.ok(docs.model().includes(field));
 assert.match(docs.model(), /Live inventory/);
-assert.doesNotMatch(docs.model(), /<code>/);
+const examples = [
+  ...docs.model().matchAll(/<pre><code>([\s\S]*?)<\/code><\/pre>/g),
+].map(([, json]) => JSON.parse(json));
+assert.equal(examples.length, 3);
+const [slots, session, savedSale] = examples;
+const demo = { slots, ...session, events: [] };
+assert.equal(state(demo), "Ready");
+const saleExample = act(demo, "buy");
+assert.deepEqual({ ...saleExample, time: savedSale.time }, savedSale);
+assert.equal(demo.slots.A2.qty, 4);
+assert.equal(demo.id, null);
+assert.equal(demo.credit, 0);
 const doAction = (...args) => act(m, ...args);
 assert.equal(root.innerHTML.match(/class="slot"/g).length, 35);
 for (const name of ["model", "stories"])
@@ -68,7 +79,10 @@ assert.equal(m.credit, 0);
 assert.equal(m.events[0].type, "buy");
 assert.match(docs.present(), /vend.svg/);
 for (const view of [docs.states(), docs.present()]) {
-  assert.doesNotMatch(view, /Explore nodes|state-map|<p>|Transaction rules|What each state means/);
+  assert.doesNotMatch(
+    view,
+    /Explore nodes|state-map|<p>|Transaction rules|What each state means/,
+  );
   assert.equal(view.match(/data-flow=/g).length, 7);
 }
 for (const key of Object.keys(context.api.flows)) {
@@ -94,7 +108,9 @@ const edgeCases = stories.split("<h2>Edge cases</h2>")[1];
 assert.equal(edgeCases.match(/<tr>/g).length, 3);
 assert.match(edgeCases, /Payment exceeds the \$10 limit/);
 assert.match(edgeCases, /Last item in a slot/);
-const [customer, operator] = stories.split("<h2>Edge cases</h2>")[0].split("<h2>Operator</h2>");
+const [customer, operator] = stories
+  .split("<h2>Edge cases</h2>")[0]
+  .split("<h2>Operator</h2>");
 assert.equal(customer.match(/<tr>/g).length, 8);
 assert.equal(operator.match(/<tr>/g).length, 4);
 for (const goal of ["Refill a slot", "Change a snack’s price", "Activity log"])
@@ -247,7 +263,6 @@ console.log(
     observed.size +
     " distinct state pairs.",
 );
-
 
 for (const key of Object.keys(context.api.flows)) {
   const prefix = context.reader.chartSections[key][0];

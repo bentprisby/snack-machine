@@ -180,7 +180,12 @@ function selectFlow(button) {
 }
 function chart(key = "vend") {
   return `<div class="flow-tabs" role="group" aria-label="Explore the state model">
-    ${Object.keys(flows).map((name) => `<button data-flow="${name}" aria-pressed="${key === name}" onclick="selectFlow(this)">${flows[name][0]}</button>`).join("")}
+    ${Object.keys(flows)
+      .map(
+        (name) =>
+          `<button data-flow="${name}" aria-pressed="${key === name}" onclick="selectFlow(this)">${flows[name][0]}</button>`,
+      )
+      .join("")}
     </div><section class="flow-panel">${flowPanel(key)}</section>`;
 }
 function dataModel() {
@@ -194,6 +199,9 @@ function dataModel() {
         ["Price", "The cost of one item."],
         ["Quantity", "How many items are left, from 0 to 10."],
       ],
+      "m.slots",
+      { A2: { name: "Cheese Puffs", price: 225, qty: 5 } },
+      "A2 is the slot code. Before the sale, it holds 5 bags at $2.25 each.",
     ],
     [
       "Current session",
@@ -207,6 +215,9 @@ function dataModel() {
           "Calculated from the session and the selected price.",
         ],
       ],
+      "m",
+      { id: "A2", credit: 300, service: false },
+      "With $3.00 in credit and a $2.25 selection, <code>state(m)</code> returns <b>Ready</b>. The machine calculates this each time. A cleared selection is stored as <code>null</code>.",
     ],
     [
       "Activity history",
@@ -222,16 +233,34 @@ function dataModel() {
         ["New state", "Machine state after the action."],
         ["Description", "A short summary of what happened."],
       ],
+      "m.events[0]",
+      {
+        time: "2026-12-29T15:30:00.000Z",
+        type: "buy",
+        id: "A2",
+        amount: 225,
+        returned: 75,
+        from: "Ready",
+        to: "Idle",
+        credit: 0,
+        message: "Dispensed Cheese Puffs · $2.25 · Change $0.75",
+      },
+      "The newest action is first. After the sale, the customer gets 75¢ back, credit resets to $0 and A2 has 4 bags left.",
     ],
   ];
   return `<section class="records">
     <h1>Data model</h1>
-    <p>The browser saves three kinds of information. It stores money in cents and displays it in dollars.</p>
+    <p>The browser saves one machine record as JSON in local storage. These examples show excerpts from the same transaction. All money amounts are in cents.</p>
     <div class="record-grid">${records
       .map(
-        ([title, summary, fields]) => `
+        ([title, summary, fields, path, example, note]) => `
       <section><h2>${title}</h2><p>${summary}</p>
       <dl>${fields.map(([name, description]) => `<div><dt>${name}</dt><dd>${description}</dd></div>`).join("")}</dl>
+      <details class="record-example" open>
+        <summary>JSON example <code>${path}</code></summary>
+        <pre><code>${JSON.stringify(example, null, 2)}</code></pre>
+        <p>${note}</p>
+      </details>
       </section>`,
       )
       .join("")}</div>
