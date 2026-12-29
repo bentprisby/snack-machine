@@ -259,32 +259,64 @@ const docs = {
  ])}
  <p>Cash is simulated. Change is unlimited and service mode is open to everyone.</p>`,
   stories: () =>
-    `<h1>User stories</h1>${table([
-      ["As a customer, I want to…", "So I can…"],
+    `<section class="stories">
+    <h1>User stories</h1>
+    <h2>Customer</h2>
+    ${table([
+      ["I want to…", "So I can…", "What that looks like"],
       [
-        "Compare prices and see which snacks are sold out",
-        "Find an available snack within my budget.",
+        "Compare prices and availability",
+        "Find a snack within my budget.",
+        "Each slot shows a snack name and either its price or <b>Sold out</b>. I can only select stocked slots.",
       ],
       [
-        "Pick a snack before or after adding cash",
-        "Pay in the order that works for me.",
+        "Choose a snack before or after adding cash",
+        "Insert money while I’m still deciding.",
+        "Whether I insert $1 first or pick a $2 snack first, I see <b>$1.00 still due</b> after both steps.",
       ],
       [
-        "Check my credit and the amount still due",
-        "See how much more money to add.",
+        "Check how much I still owe",
+        "Add just enough to pay.",
+        "With $1.75 toward a $2 snack, I see <b>$0.25 still due</b>. Adding a quarter enables <b>Buy</b>.",
       ],
       [
-        "Switch snacks without losing my credit",
+        "Switch snacks without losing credit",
         "Change my mind without starting over.",
+        "With $2 in credit, I switch from a $2 snack to a $2.50 snack. My credit stays at $2 and the display shows <b>$0.50 still due</b>.",
       ],
       [
-        "See my change before pressing Buy",
-        "Know how much money I’ll get back.",
+        "See my change before buying",
+        "Decide whether to buy or request a refund.",
+        "I put in $3 and choose a $2.25 snack. The display shows <b>Change $0.75</b> before I press Buy.",
       ],
-      ["Press Buy when I have enough credit", "Get my snack and any change."],
       [
-        "Cancel my selection or request a full refund",
-        "Walk away without spending anything.",
+        "Buy the snack I selected",
+        "Collect my snack and any change.",
+        "I press <b>Buy $2.25</b>. The confirmation shows my snack and $0.75 in change. My credit returns to $0.",
+      ],
+      [
+        "Cancel or get a full refund",
+        "Leave without spending anything.",
+        "Before paying, I can press <b>Cancel</b> to clear my choice. With $3 inserted, <b>Refund $3.00</b> returns it all.",
+      ],
+    ])}
+    <h2>Operator</h2>
+    ${table([
+      ["I want to…", "So I can…", "What that looks like"],
+      [
+        "Refill a slot",
+        "Make a sold-out snack available again.",
+        "With the machine idle, I open <b>Service</b>, select an empty slot and set its stock to 8. After <b>Save changes</b> and <b>Done</b>, customers can select it again.",
+      ],
+      [
+        "Change a snack’s price",
+        "Correct one price without affecting other snacks.",
+        "In <b>Service</b>, I change one slot from $2 to $2.25 and save. After I press <b>Done</b>, the new price appears and the item count stays the same.",
+      ],
+      [
+        "Review recent transactions",
+        "Check what was sold and how much change was returned.",
+        "I open <b>Activity log</b>. The newest entry appears first. A sale shows the time, snack, price, change and the move from Ready to Idle.",
       ],
     ])}
     <h2>Edge cases</h2>
@@ -293,14 +325,14 @@ const docs = {
       [
         "Payment exceeds the $10 limit",
         "I have $6 in credit and want to add another $5.",
-        "The $5 button is disabled. I keep my $6 and can add a smaller amount or request a refund.",
+        "The <b>$5</b> button is disabled. I keep my $6 and can add a smaller amount or request a refund.",
       ],
       [
         "Last item in a slot",
         "I buy the only snack left in a slot.",
-        "I get my snack and any change. The slot now shows Sold out, so I can’t select it again until it’s refilled.",
+        "I get my snack and any change. The slot shows <b>Sold out</b> until an operator refills it.",
       ],
-    ])}`,
+    ])}</section>`,
 };
 const active = "active";
 function render() {

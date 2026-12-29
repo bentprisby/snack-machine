@@ -94,10 +94,12 @@ const edgeCases = stories.split("<h2>Edge cases</h2>")[1];
 assert.equal(edgeCases.match(/<tr>/g).length, 3);
 assert.match(edgeCases, /Payment exceeds the \$10 limit/);
 assert.match(edgeCases, /Last item in a slot/);
-assert.doesNotMatch(
-  stories,
-  /Operator|proposed features|Service|1,000 machines/,
-);
+const [customer, operator] = stories.split("<h2>Edge cases</h2>")[0].split("<h2>Operator</h2>");
+assert.equal(customer.match(/<tr>/g).length, 8);
+assert.equal(operator.match(/<tr>/g).length, 4);
+for (const goal of ["Refill a slot", "Change a snack’s price", "Activity log"])
+  assert.ok(operator.includes(goal));
+assert.doesNotMatch(stories, /proposed features|1,000 machines/);
 for (const topic of [
   "Compare prices",
   "adding cash",

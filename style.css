@@ -755,3 +755,49 @@ body:has(article > button) header,
   margin-top: 12px;
   font-weight: 600;
 }
+.stories table {
+  table-layout: fixed;
+}
+.stories th:first-child {
+  width: 24%;
+}
+.stories th:nth-child(2) {
+  width: 26%;
+}
+.stories td {
+  vertical-align: top;
+}
+.stories td:last-child b {
+  color: #a93312;
+}
+@media (max-width: 760px) {
+  .stories table, .stories tbody, .stories tr, .stories td {
+    display: block;
+  }
+  .stories tr:first-child {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+  .stories td {
+    border: none;
+    font-size: 15px;
+    padding: 10px 14px;
+  }
+  .stories td:first-child {
+    background: var(--ink);
+    color: white;
+  }
+  .stories td:nth-child(2) {
+    padding-bottom: 0;
+    font-weight: 600;
+  }
+  .stories tr + tr {
+    margin-bottom: 12px;
+    background: white;
+  }
+  .stories .scroll {
+    background: transparent;
+  }
+}
