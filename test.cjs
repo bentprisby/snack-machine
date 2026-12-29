@@ -68,10 +68,11 @@ assert.equal(m.credit, 0);
 assert.equal(m.events[0].type, "buy");
 assert.match(docs.present(), /vend.svg/);
 for (const view of [docs.states(), docs.present()]) {
-  assert.doesNotMatch(view, /Explore nodes|state-map/);
+  assert.doesNotMatch(view, /Explore nodes|state-map|<p>|Transaction rules|What each state means/);
   assert.equal(view.match(/data-flow=/g).length, 7);
 }
 for (const key of Object.keys(context.api.flows)) {
+  assert.doesNotMatch(context.api.flowPanel(key), /<p>|map-key/);
   const file = key === "vend" ? key : "charts/" + key;
   for (const ext of [".svg", ".mmd"]) {
     assert.ok(context.api.flowPanel(key).includes(file + ext));

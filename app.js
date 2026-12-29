@@ -134,167 +134,45 @@ const flows = {
     "Overview",
     "All five states",
     "Start in Idle. Follow an arrow for each accepted action. A loop means the state stays the same.",
-    [
-      [
-        "Pick",
-        "Choose or switch to a stocked snack. Your credit carries over.",
-      ],
-      ["Short", "You still owe money. Add cash or choose a cheaper snack."],
-      ["Covered", "You have enough credit. Press Buy to complete the sale."],
-      [
-        "Blocked actions",
-        "Nothing changes and no entry is added to the activity log.",
-      ],
-    ],
   ],
   start: [
     "Start & reload",
     "Where does the machine start?",
     "A new session starts in Idle. Reloading restores the last saved session in this browser.",
-    [
-      [
-        "First visit",
-        "Set up 35 slots with starting stock and randomized prices. Start with no selection, credit or history.",
-      ],
-      [
-        "No selection",
-        "With no credit the machine is Idle. With money inserted it is Funded.",
-      ],
-      [
-        "Snack selected",
-        "Less than the price means Selected. Exact or excess credit means Ready.",
-      ],
-      [
-        "Service mode",
-        "A saved service session reopens in Service. Reloading does not add a log entry.",
-      ],
-    ],
   ],
   pay: [
     "Add cash",
     "Can the machine accept this payment?",
     "Pay before or after choosing a snack. Check the total credit after adding the new coin or bill.",
-    [
-      [
-        "Accepted amounts",
-        "Insert 1¢, 5¢, 10¢, 25¢, $1 or $5. Other amounts are rejected.",
-      ],
-      [
-        "$10 limit",
-        "Exactly $10 is allowed. If a payment would exceed $10, the entire payment is blocked.",
-      ],
-      [
-        "Repeat payments",
-        "With no snack selected, stay Funded. With a snack selected, stay Selected until you cover the price.",
-      ],
-      [
-        "Already Ready",
-        "Extra cash increases the change due. You stay Ready. Service mode blocks all payments.",
-      ],
-    ],
   ],
   pick: [
     "Pick or switch",
     "Is the snack available and affordable?",
     "A new choice replaces the previous selection without spending any credit.",
-    [
-      [
-        "Missing or sold out",
-        "Unavailable slots cannot be selected. Your previous choice and credit stay intact.",
-      ],
-      [
-        "First pick",
-        "Without credit, a stocked snack takes you to Selected. If you paid first, compare that credit with the price.",
-      ],
-      [
-        "Switch or reselect",
-        "Choose the same or another stocked snack. If it costs more than your credit, even Ready returns to Selected. Otherwise you are Ready.",
-      ],
-      [
-        "During service",
-        "Choosing a slot opens its editor, even at zero stock. It does not start a purchase.",
-      ],
-    ],
   ],
   buy: [
     "Buy",
     "Can the sale go through?",
     "Only Ready allows a purchase. The machine checks stock again before dispensing.",
-    [
-      [
-        "Blocked",
-        "No selection, too little credit, service mode or no stock prevents a sale. No money or stock is deducted.",
-      ],
-      [
-        "Exact payment",
-        "Dispense one item and return no change. Buying the last item marks the slot sold out.",
-      ],
-      [
-        "Overpayment",
-        "Return the full difference between credit and price. The simulator assumes unlimited change and successful delivery.",
-      ],
-      [
-        "After the sale",
-        "Record the price and change, clear the selection and credit, and return to Idle. A second Buy is blocked.",
-      ],
-    ],
   ],
   cancel: [
     "Cancel or refund",
     "What does the customer get back?",
     "Cancellation never changes inventory. The button says Refund when there is credit to return.",
-    [
-      [
-        "Idle or Service",
-        "There is no active purchase. Cancel is unavailable.",
-      ],
-      [
-        "Selection only",
-        "Clear the snack choice. No cash was inserted, so nothing is returned.",
-      ],
-      [
-        "Any credit",
-        "In Funded, Selected or Ready, refund all inserted money, even if the price was already covered.",
-      ],
-      [
-        "After cancellation",
-        "Clear the selection and credit. Return to Idle and log the action. A completed sale cannot be canceled.",
-      ],
-    ],
   ],
   service: [
     "Service",
     "When can stock and prices change?",
     "Enter Service only from Idle. Save as many edits as needed, then choose Done to resume sales.",
-    [
-      [
-        "Entry and exit",
-        "Buy or cancel an active purchase first. In Service, payment, purchase, refund and repeat entry are blocked. Only Service allows edits or exit.",
-      ],
-      [
-        "Save a slot",
-        "Choose an existing slot. Set $1.00–$5.50 in whole cents. Keep or raise stock to a whole number up to 10, including refilling an empty slot.",
-      ],
-      [
-        "Invalid or canceled edit",
-        "A missing slot, invalid price, fractional quantity, stock decrease or overfill blocks the entire save. Closing the editor discards unsaved changes.",
-      ],
-      [
-        "Randomize",
-        "Confirm to set all 35 prices from $1 to $5.50 in 25¢ steps. Stock stays unchanged. Decline to keep all prices.",
-      ],
-    ],
   ],
 };
 function flowPanel(key) {
-  const [label, title, summary, notes] = flows[key];
+  const [label, title, summary] = flows[key];
   const file = key === "vend" ? "vend" : "charts/" + key;
   return `<div class="flow-heading"><h2>${title}</h2>
     <div class="flow-tools"><button onclick="zoomFlow(-1)" aria-label="Zoom out" disabled>−</button><button onclick="zoomFlow(0)">Reset zoom</button><button onclick="zoomFlow(1)" aria-label="Zoom in">+</button>
     <a href="#code/${key}">View code ↗</a><a href="${file}.mmd" download>Download Mermaid</a></div></div>
-    <p>${summary}</p>
-    <div class="flow-scroll" tabindex="0" aria-label="${label} diagram"><picture>${key === "vend" ? "" : `<source media="(max-width: 700px)" srcset="${file}-mobile.svg">`}<img src="${file}.svg" alt="${title} ${summary} Details follow the diagram."></picture></div>
-    <div class="map-key"><ul>${notes.map(([name, text]) => `<li><b>${name}</b> ${text}</li>`).join("")}</ul></div>`;
+    <div class="flow-scroll" tabindex="0" aria-label="${label} diagram"><picture>${key === "vend" ? "" : `<source media="(max-width: 700px)" srcset="${file}-mobile.svg">`}<img src="${file}.svg" alt="${title} ${summary}"></picture></div>`;
 }
 function zoomFlow(step) {
   const frame = app.querySelector(".flow-scroll");
@@ -383,46 +261,10 @@ const docs = {
   states: (
     key,
   ) => `<div class="heading"><h1>State model</h1><a href="#present">Present charts ↗</a></div>
- <p>Machine state · <strong>${state(m)}</strong>. A new session starts in Idle. Reloading restores the saved session.</p>
+ <div>Machine state · <strong>${state(m)}</strong></div>
  ${chart(key)}
- <h2>What each state means</h2>
- ${table([
-   ["State", "Selection", "Credit", "What you can do"],
-   ["Idle", "None", "$0", "Pick a snack, add cash or enter service."],
-   [
-     "Funded",
-     "None",
-     "Above $0",
-     "Pick a snack, add cash within the limit or cancel.",
-   ],
-   [
-     "Selected",
-     "Stocked snack",
-     "Below price, including $0",
-     "Add cash, switch snacks or cancel.",
-   ],
-   [
-     "Ready",
-     "Stocked snack",
-     "At least the price",
-     "Buy, add cash within the limit, switch snacks or cancel.",
-   ],
-   [
-     "Service",
-     "None",
-     "$0",
-     "Refill, edit or randomize prices, or exit. Sales are paused.",
-   ],
- ])}
  <h2>Transition matrix</h2>
- <p>Read across from the current state. <b>Check</b> means Selected if short or Ready if covered. A dash means the action is blocked.</p>
- ${table(transitions)}
- <p><b>Example</b> · Pay $3 and pick a $2 snack to reach Ready. Switch to a $3.25 snack to return to Selected. Add 25¢ to reach Ready again.</p>
- <h2>Transaction rules</h2>
- <p><b>Pay</b> · Accept 1¢, 5¢, 10¢, 25¢, $1 or $5. Reject any payment that would take credit above $10.</p>
- <p><b>Buy</b> · Dispense one item, reduce stock by one and return credit minus price. <b>Cancel</b> returns all credit without changing stock. Both clear the selection and credit.</p>
- <p><b>Service</b> · Refill up to 10 items per slot, set a price from $1 to $5.50 or randomize all prices in 25¢ steps.</p>
- <p>Only accepted actions appear in the log. An action can change the credit, stock or price without changing the state.</p>`,
+ ${table(transitions.map(row => row.map(cell => cell === "Check" ? "Selected or Ready" : cell)))}`,
   model: () => `${dataModel()}
  <h2>Live inventory</h2>${table([
    ["Row", 1, 2, 3, 4, 5, 6, 7],

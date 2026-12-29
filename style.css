@@ -602,25 +602,6 @@ body:has(article > button) header,
   background: white;
   border: 1px solid var(--line);
 }
-.map-key {
-  border-top: 1px solid var(--line);
-  padding: 16px 22px;
-}
-.map-key ul {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
-  gap: 12px;
-  margin: 14px 0 0;
-  padding: 0;
-  list-style: none;
-}
-.map-key li {
-  border-left: 3px solid var(--accent);
-  padding-left: 12px;
-}
-.map-key b {
-  display: block;
-}
 .record-grid {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
@@ -677,9 +658,6 @@ body:has(article > button) header,
   }
 }
 @media (max-width: 700px) {
-  .map-key {
-    padding: 14px;
-  }
   .record-grid dl div {
     padding: 12px;
     grid-template-columns: 36% 1fr;
@@ -714,6 +692,7 @@ body:has(article > button) header,
   border-color: var(--accent);
 }
 .flow-heading {
+  margin-bottom: 14px;
   justify-content: space-between;
 }
 .flow-heading h2 {
@@ -733,17 +712,6 @@ body:has(article > button) header,
   width: calc(100% * var(--zoom, 1));
   min-width: calc(1000px * var(--zoom, 1));
   display: block;
-}
-.flow-panel > .map-key {
-  background: white;
-  border: 1px solid var(--line);
-  border-top: none;
-}
-.flow-panel > .map-key ul {
-  margin: 0;
-}
-.flow-panel > .map-key b {
-  margin-bottom: 4px;
 }
 .flow-panel {
   margin-bottom: 20px;
