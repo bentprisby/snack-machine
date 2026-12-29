@@ -168,21 +168,6 @@ function dataModel() {
   </section>`;
 }
 const docs = {
-  design: () => `<section class="model design">
-    <h1>System design</h1>
-    <p>The simulator runs in your browser. It checks each request and saves accepted changes. The dotted arrow shows how it restores saved data when you reload.</p>
-    <picture>
-      <source media="(max-width: 760px)" srcset="system-mobile.svg">
-      <img src="system.svg" alt="Customers and operators use the machine controls. The machine checks service mode, stock and balance, then updates the screen and saves accepted changes in the browser. Reloading restores the saved machine.">
-    </picture>
-    <h2>Example purchase</h2>
-    <div class="model-grid">
-      <section><h3><span>1</span> Request</h3><p>The customer selects A1, inserts $3.00 and presses Buy.</p></section>
-      <section><h3><span>2</span> Decision</h3><p>A1 has 7 bags of chips. The machine checks that sales are open and $3.00 covers the $2.00 price.</p></section>
-      <section><h3><span>3</span> Result</h3><p>The machine dispenses one bag and returns $1.00. It records the sale and updates A1 from 7 bags to 6.</p></section>
-    </div>
-    <p class="model-log"><strong>If the customer inserts only $1.00</strong> Buy stays disabled. The customer can add another $1.00 or cancel for a refund. All 7 bags stay in stock.</p>
-  </section>`,
   code: () => `<h1>Code</h1><div id="reader"></div>`,
   present: () =>
     `<div class="heading"><h1>Vend state model</h1><a href="#states">Exit presentation</a></div>${chart()}<button onclick="document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()">Toggle full screen</button><a href="vend.mmd?v=7" download>Download Mermaid</a>`,
@@ -242,66 +227,31 @@ const docs = {
  <p>Cash is simulated. Change is unlimited and service mode is open to everyone.</p>`,
   stories: () =>
     `<h1>User stories</h1>${table([
-      ["Role", "Goal", "Acceptance criteria"],
+      ["As a customer, I want to…", "So I can…"],
       [
-        "Customer",
-        "Compare snacks and prices",
-        "Each slot shows its code, name and price or sold-out status.",
+        "Compare prices and see which snacks are sold out",
+        "Find an available snack within my budget.",
       ],
       [
-        "Customer",
-        "Pay in either order",
-        "Add cash before or after picking. See the amount still due.",
+        "Pick a snack before or after adding cash",
+        "Pay in the order that works for me.",
       ],
       [
-        "Customer",
-        "Switch snacks without losing credit",
-        "Keep the credit and check whether it covers the new snack.",
+        "Check my credit and the amount still due",
+        "See how much more money to add.",
       ],
       [
-        "Customer",
-        "Buy a snack and get change",
-        "Dispense one item, return excess cash and reset credit.",
+        "Switch snacks without losing my credit",
+        "Change my mind without starting over.",
       ],
       [
-        "Customer",
-        "Cancel for a full refund",
-        "Return all credit and leave stock unchanged.",
+        "See my change before pressing Buy",
+        "Know how much money I’ll get back.",
       ],
+      ["Press Buy when I have enough credit", "Get my snack and any change."],
       [
-        "Operator",
-        "Refill a slot",
-        "Each slot holds up to 10 items. Sales pause during service.",
-      ],
-      [
-        "Operator",
-        "Set prices",
-        "Save one price or randomize all 35 between $1 and $5.50.",
-      ],
-      [
-        "Operator",
-        "Review transactions",
-        "The log shows the latest actions first.",
-      ],
-    ])}
-    <h2>Edge cases and scalability</h2>
-    <p>These three stories describe proposed features beyond the current demo.</p>
-    ${table([
-      ["Role", "Goal", "Acceptance criteria"],
-      [
-        "Customer",
-        "Avoid overpaying when change runs out",
-        "If the machine can’t make change, block the sale and offer a full refund or a different snack. Allow exact payment.",
-      ],
-      [
-        "Customer",
-        "Get my money back if a snack gets stuck",
-        "If the delivery sensor detects a jam, refund the full payment once, disable the slot and alert the operator.",
-      ],
-      [
-        "Operator",
-        "Find low stock across 1,000 machines",
-        "One dashboard lists every slot with two or fewer items by machine ID, location and slot code. Refilling above two removes it from the list.",
+        "Cancel my selection or request a full refund",
+        "Walk away without spending anything.",
       ],
     ])}`,
 };

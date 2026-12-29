@@ -19,8 +19,8 @@ require("node:vm").runInNewContext(
   context,
 );
 const { act, m, state, docs } = context.api;
-assert.match(docs.design(), /system.svg/);
-assert.match(docs.design(), /system-mobile.svg/);
+assert.equal(docs.design, undefined);
+assert.doesNotMatch(fs.readFileSync("index.html", "utf8"), /#design/);
 assert.match(docs.model(), /Example purchase/);
 assert.match(docs.model(), /Live inventory/);
 assert.doesNotMatch(docs.model(), /<code>/);
@@ -65,8 +65,17 @@ const parts = context.reader.sections(raw);
 assert.equal(parts.length, 14);
 assert.equal(parts.map((p) => p.text).join("\n"), raw);
 const stories = docs.stories();
-assert.equal((stories.match(/<tr>/g) || []).length, 13);
-for (const topic of ["change runs out", "snack gets stuck", "1,000 machines"])
+assert.doesNotMatch(
+  stories,
+  /Operator|proposed features|Service|1,000 machines/,
+);
+for (const topic of [
+  "Compare prices",
+  "adding cash",
+  "Switch snacks",
+  "Buy",
+  "full refund",
+])
   assert.ok(stories.includes(topic));
 assert.match(docs.states(), /Transition matrix/);
 assert.match(docs.present(), /#states/);
