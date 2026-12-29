@@ -90,6 +90,10 @@ const parts = context.reader.sections(raw);
 assert.equal(parts.length, 14);
 assert.equal(parts.map((p) => p.text).join("\n"), raw);
 const stories = docs.stories();
+const edgeCases = stories.split("<h2>Edge cases</h2>")[1];
+assert.equal(edgeCases.match(/<tr>/g).length, 3);
+assert.match(edgeCases, /Payment exceeds the \$10 limit/);
+assert.match(edgeCases, /Last item in a slot/);
 assert.doesNotMatch(
   stories,
   /Operator|proposed features|Service|1,000 machines/,

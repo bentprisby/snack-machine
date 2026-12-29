@@ -286,6 +286,20 @@ const docs = {
         "Cancel my selection or request a full refund",
         "Walk away without spending anything.",
       ],
+    ])}
+    <h2>Edge cases</h2>
+    ${table([
+      ["Situation", "What I do", "What happens"],
+      [
+        "Payment exceeds the $10 limit",
+        "I have $6 in credit and want to add another $5.",
+        "The $5 button is disabled. I keep my $6 and can add a smaller amount or request a refund.",
+      ],
+      [
+        "Last item in a slot",
+        "I buy the only snack left in a slot.",
+        "I get my snack and any change. The slot now shows Sold out, so I can’t select it again until it’s refilled.",
+      ],
     ])}`,
 };
 const active = "active";
