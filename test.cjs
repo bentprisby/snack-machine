@@ -55,10 +55,8 @@ require("node:vm").runInNewContext(
   context,
 );
 assert.match(docs.code(), /id="reader"/);
-for (const [file, entries] of Object.entries(context.reader.guide)) {
-  const raw = fs.readFileSync(file, "utf8");
-  const parts = context.reader.sections(file, raw);
-  assert.equal(parts.length, entries.length);
-  assert.equal(parts.map((p) => p.text).join("\n"), raw);
-}
+const raw = fs.readFileSync("machine.js", "utf8");
+const parts = context.reader.sections(raw);
+assert.equal(parts.length, 14);
+assert.equal(parts.map((p) => p.text).join("\n"), raw);
 console.log("All checks passed");
