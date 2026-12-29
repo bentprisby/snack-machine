@@ -598,78 +598,13 @@ body:has(article > button) header,
   }
 }
 
-.state-map,
 .record-grid section {
   background: white;
   border: 1px solid var(--line);
 }
-.state-map {
-  margin: 16px 0;
-}
-.state-map svg {
-  display: block;
-  width: 100%;
-  max-height: 46vh;
-  background: radial-gradient(#e7e6dd 1px, transparent 1px) 50% 50% / 18px 18px;
-}
-.state-map .portrait {
-  display: none;
-}
-.state-map text {
-  text-anchor: middle;
-  dominant-baseline: central;
-  font-size: 21px;
-  font-weight: 700;
-  fill: var(--ink);
-}
-.state-map .route {
-  font-size: 17px;
-  paint-order: stroke;
-  stroke: white;
-  stroke-width: 10px;
-  stroke-linejoin: round;
-  fill: #ab2e0c;
-}
-.state-map .link {
-  stroke: #d4d3ca;
-  stroke-width: 2;
-}
-.state-map .outgoing {
-  stroke: #d83d14;
-  stroke-width: 3;
-}
-.state-map [role="button"] {
-  cursor: pointer;
-  outline: none;
-}
-.state-map circle {
-  fill: var(--paper);
-  stroke: var(--ink);
-  stroke-width: 2;
-}
-.state-map [aria-pressed="true"] circle {
-  fill: var(--ink);
-  stroke: var(--accent);
-  stroke-width: 5;
-}
-.state-map [aria-pressed="true"] text {
-  fill: white;
-}
-.state-map [role="button"]:hover circle,
-.state-map [role="button"]:focus-visible circle {
-  stroke: #d83d14;
-  stroke-width: 6;
-}
 .map-key {
   border-top: 1px solid var(--line);
   padding: 16px 22px;
-}
-.map-key p {
-  margin: 0;
-  font-size: 18px;
-}
-.map-key strong {
-  margin-right: 10px;
 }
 .map-key ul {
   display: grid;
@@ -742,20 +677,6 @@ body:has(article > button) header,
   }
 }
 @media (max-width: 700px) {
-  .state-map .landscape {
-    display: none;
-  }
-  .state-map .portrait {
-    display: block;
-    max-height: 535px;
-  }
-  .state-map text {
-    font-size: 15px;
-  }
-  .state-map .route {
-    font-size: 13px;
-    stroke-width: 6px;
-  }
   .map-key {
     padding: 14px;
   }

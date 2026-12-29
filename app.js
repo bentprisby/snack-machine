@@ -129,135 +129,6 @@ const transitions = [
   ["Ready", "Ready", "Check", "Idle", "Idle", "—", "—", "—"],
   ["Service", "—", "—", "—", "—", "—", "Service", "Idle"],
 ];
-const stateInfo = {
-  Idle: "No snack selected and no money inserted.",
-  Funded: "Money inserted, but no snack selected.",
-  Selected: "A snack is selected. More money is needed.",
-  Ready: "The credit covers the selected snack.",
-  Service: "Sales are paused for maintenance.",
-};
-// Each route gives the short arrow label and its explanation for the presenter.
-const routes = {
-  Idle: {
-    Funded: ["Pay", "Insert money first."],
-    Selected: ["Pick", "Choose a snack first."],
-    Service: ["Service", "Open the service controls."],
-  },
-  Funded: {
-    Ready: ["Pick · covered", "Choose a snack you can afford."],
-    Selected: [
-      "Pick · short",
-      "Choose a snack that costs more than your credit.",
-    ],
-    Idle: ["Refund", "Get all your money back."],
-    Funded: ["Add cash", "Insert more money without choosing a snack."],
-  },
-  Selected: {
-    Ready: [
-      "Pay / switch",
-      "Add enough money or switch to a snack you can afford.",
-    ],
-    Idle: ["Cancel", "Cancel and get back any money you inserted."],
-    Selected: [
-      "Still short",
-      "Add money or switch snacks and still owe money.",
-    ],
-  },
-  Ready: {
-    Idle: [
-      "Buy / cancel",
-      "Buy and collect change, or cancel for a full refund.",
-    ],
-    Selected: ["Switch", "Choose a snack that costs more than your credit."],
-    Ready: ["Covered", "Add money or choose another snack you can afford."],
-  },
-  Service: {
-    Idle: ["Done", "Close the service controls to resume sales."],
-    Service: ["Edit", "Refill a slot, change a price or randomize prices."],
-  },
-};
-function nodeMap(from, narrow) {
-  const positions = narrow
-    ? {
-        Service: [160, 46],
-        Idle: [160, 171],
-        Funded: [49, 310],
-        Selected: [271, 310],
-        Ready: [160, 450],
-      }
-    : {
-        Service: [85, 180],
-        Idle: [325, 180],
-        Funded: [580, 78],
-        Selected: [580, 282],
-        Ready: [875, 180],
-      };
-  const radius = narrow ? 40 : 57;
-  const paths = [];
-  const labels = [];
-  const seen = new Set();
-  // Draw shared links once, giving the highlighted direction priority.
-  for (const start of [from, ...Object.keys(routes)]) {
-    for (const [end, [label]] of Object.entries(routes[start])) {
-      const pair = [start, end].sort().join("-");
-      const active = start === from;
-      if (start === end || seen.has(pair) || (!active && pair === "Idle-Ready"))
-        continue;
-      seen.add(pair);
-      const [x, y] = positions[start],
-        [u, v] = positions[end];
-      const angle = Math.atan2(v - y, u - x);
-      const dx = Math.cos(angle),
-        dy = Math.sin(angle);
-      const d = `M ${x + dx * radius} ${y + dy * radius} L ${u - dx * (radius + 5)} ${v - dy * (radius + 5)}`;
-      const lx = (x + u) / 2,
-        ly = (y + v) / 2;
-      paths.push(
-        `<path d="${d}" class="${active ? "outgoing" : "link"}" ${active ? `marker-end="url(#tip-${narrow})"` : ""}/>`,
-      );
-      if (active)
-        labels.push(`<text class="route" x="${lx}" y="${ly}">${label}</text>`);
-    }
-  }
-  return `<svg class="${narrow ? "portrait" : "landscape"}" viewBox="0 0 ${narrow ? "320 500" : "960 360"}" role="group" aria-label="Machine states">
-    <defs><marker id="tip-${narrow}" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path fill="#d83d14" d="M0 0L7 3.5L0 7Z"/></marker></defs>
-    <g aria-hidden="true">${paths.join("")}${labels.join("")}</g>
-    ${Object.entries(positions)
-      .map(
-        ([name, [x, y]]) =>
-          `<g role="button" data-state="${name}" tabindex="0" aria-pressed="${name === from}" transform="translate(${x} ${y})"><circle r="${radius}"/><text>${name}</text></g>`,
-      )
-      .join("")}
-  </svg>`;
-}
-function mapContent(from) {
-  return `${nodeMap(from, false)}${nodeMap(from, true)}
-  <div class="map-key" aria-live="polite">
-    <p><strong>${from}</strong> ${stateInfo[from]}</p>
-    <ul>${Object.entries(routes[from])
-      .map(
-        ([end, [, detail]]) =>
-          `<li><b>${end === from ? "↻ Stay in " : "To "}${end}</b> ${detail}</li>`,
-      )
-      .join("")}</ul>
-  </div>`;
-}
-function exploreState(event) {
-  const node = event.target.closest("[data-state]");
-  if (
-    !node ||
-    (event.type === "keydown" && !["Enter", " "].includes(event.key))
-  )
-    return;
-  event.preventDefault();
-  const name = node.dataset.state;
-  const map = event.currentTarget;
-  const layout = node.closest("svg").getAttribute("class");
-  map.innerHTML = mapContent(name);
-  map
-    .querySelector(`.${layout} [data-state="${name}"]`)
-    .focus({ preventScroll: true });
-}
 const flows = {
   vend: [
     "Overview",
@@ -416,9 +287,6 @@ const flows = {
   ],
 };
 function flowPanel(key) {
-  if (key === "nodes")
-    return `<p>Choose a node to see where you can go next. Exploring leaves the machine unchanged.</p>
-    <div class="state-map" onclick="exploreState(event)" onkeydown="exploreState(event)">${mapContent(state(m))}</div>`;
   const [label, title, summary, notes] = flows[key];
   const file = key === "vend" ? "vend" : "charts/" + key;
   return `<div class="flow-heading"><h2>${title}</h2>
@@ -451,7 +319,7 @@ function selectFlow(button) {
 }
 function chart(key = "vend") {
   return `<div class="flow-tabs" role="group" aria-label="Explore the state model">
-    ${[...Object.keys(flows), "nodes"].map((name) => `<button data-flow="${name}" aria-pressed="${key === name}" onclick="selectFlow(this)">${flows[name]?.[0] ?? "Explore nodes"}</button>`).join("")}
+    ${Object.keys(flows).map((name) => `<button data-flow="${name}" aria-pressed="${key === name}" onclick="selectFlow(this)">${flows[name][0]}</button>`).join("")}
     </div><section class="flow-panel">${flowPanel(key)}</section>`;
 }
 function dataModel() {
@@ -604,8 +472,7 @@ function render() {
       ? "states"
       : location.hash.slice(1).split("/")[0] || "simulator";
   const detail = location.hash.split("/")[1];
-  const key =
-    Object.hasOwn(flows, detail) || detail === "nodes" ? detail : "vend";
+  const key = Object.hasOwn(flows, detail) ? detail : "vend";
   document
     .querySelectorAll("nav a")
     .forEach((a) => a.classList.toggle(active, a.hash === "#" + page));

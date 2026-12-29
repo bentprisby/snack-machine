@@ -15,7 +15,7 @@ require("node:vm").runInNewContext(
   fs.readFileSync("machine.js", "utf8") +
     "\n" +
     fs.readFileSync("app.js", "utf8") +
-    "\nthis.api={act,m,state,docs,transitions,initial,routes,mapContent,flows,flowPanel}",
+    "\nthis.api={act,m,state,docs,transitions,initial,flows,flowPanel}",
   context,
 );
 const { act, m, state, docs } = context.api;
@@ -67,7 +67,10 @@ assert.equal(state(m), "Idle");
 assert.equal(m.credit, 0);
 assert.equal(m.events[0].type, "buy");
 assert.match(docs.present(), /vend.svg/);
-assert.match(context.api.flowPanel("nodes"), /state-map/);
+for (const view of [docs.states(), docs.present()]) {
+  assert.doesNotMatch(view, /Explore nodes|state-map/);
+  assert.equal(view.match(/data-flow=/g).length, 7);
+}
 for (const key of Object.keys(context.api.flows)) {
   const file = key === "vend" ? key : "charts/" + key;
   for (const ext of [".svg", ".mmd"]) {
@@ -221,13 +224,6 @@ console.log(
     " distinct state pairs.",
 );
 
-const mapped = new Set();
-for (const [from, edges] of Object.entries(context.api.routes)) {
-  const html = context.api.mapContent(from);
-  assert.equal((html.match(/aria-pressed="true"/g) || []).length, 2);
-  for (const to of Object.keys(edges)) mapped.add(from + " --> " + to);
-}
-assert.deepEqual(mapped, observed);
 
 for (const key of Object.keys(context.api.flows)) {
   const prefix = context.reader.chartSections[key][0];
