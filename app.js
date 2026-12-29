@@ -217,6 +217,26 @@ const docs = {
         "Review transactions",
         "The log shows the latest actions first.",
       ],
+    ])}
+    <h2>Edge cases and scalability</h2>
+    <p>These three stories describe proposed features beyond the current demo.</p>
+    ${table([
+      ["Role", "Goal", "Acceptance criteria"],
+      [
+        "Customer",
+        "Avoid overpaying when change runs out",
+        "If the machine can’t make change, block the sale and offer a full refund or a different snack. Allow exact payment.",
+      ],
+      [
+        "Customer",
+        "Get my money back if a snack gets stuck",
+        "If the delivery sensor detects a jam, refund the full payment once, disable the slot and alert the operator.",
+      ],
+      [
+        "Operator",
+        "Find low stock across 1,000 machines",
+        "One dashboard lists every slot with two or fewer items by machine ID, location and slot code. Refilling above two removes it from the list.",
+      ],
     ])}`,
 };
 const active = "active";

@@ -59,4 +59,8 @@ const raw = fs.readFileSync("machine.js", "utf8");
 const parts = context.reader.sections(raw);
 assert.equal(parts.length, 14);
 assert.equal(parts.map((p) => p.text).join("\n"), raw);
+const stories = docs.stories();
+assert.equal((stories.match(/<tr>/g) || []).length, 13);
+for (const topic of ["change runs out", "snack gets stuck", "1,000 machines"])
+  assert.ok(stories.includes(topic));
 console.log("All checks passed");
