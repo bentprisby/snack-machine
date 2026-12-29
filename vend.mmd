@@ -1,0 +1,20 @@
+flowchart LR
+    I([Idle]) -->|Pick snack| S[Selected]
+    I -->|Insert cash| F[Funded]
+    F -->|Pick snack| Q{Enough credit?}
+    S -->|Add cash| Q
+    Q -->|No| S
+    Q -->|Yes| R[Ready]
+    R -->|Buy| D[Dispense snack<br/>Return change]
+    D --> Z([Idle])
+    I -->|Enter service| O[Service]
+    O --> E[Refill or<br/>change prices]
+    E -->|Exit| Z
+    C[Funded, Selected or Ready] -->|Cancel| X[Return all credit] --> Z
+    
+    classDef idle fill:#24251f,color:#fff,stroke:#24251f
+    classDef ready fill:#ff5729,color:#161712,stroke:#ff5729
+    classDef service fill:#e0e7da,stroke:#74806d
+    class I,Z idle
+    class R ready
+    class O,E service

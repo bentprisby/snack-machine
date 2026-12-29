@@ -1,7 +1,31 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Snacklab · Vending simulator</title><link rel="stylesheet" href="style.css"></head>
-<body><header><div class="wrap"><a class="brand" href="#simulator"><svg width="32" height="38" viewBox="0 0 32 38" fill="#2357ee"><rect y="1" width="32" height="35" rx="6"/><path stroke="white" stroke-width="3" d="M6 10h13M6 17h13M6 27h20M23 10h4M23 17h4"/></svg>Snacklab</a>
-<nav><a href="#simulator">Simulator</a><a href="#states">State machine</a><a href="#model">Data model</a><a href="#stories">User stories</a></nav></div></header>
-<main class="wrap" id="app"></main>
-<dialog><div id="modal"></div><button onclick="this.parentNode.close()">Close</button></dialog>
-<script src="machine.js"></script><script src="app.js"></script></body></html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Vend · Vending simulator</title>
+    <link rel="stylesheet" href="style.css?v=2" />
+  </head>
+  <body>
+    <header>
+      <div class="wrap">
+        <a class="brand" href="#simulator"
+          ><svg viewBox="0 0 42 32" width="42" height="32" fill="#ef4821">
+            <path d="M0 1h11l6 16L24 1h6L17 31h-5zM34 1h7L28 31h-7z" /></svg
+          >Vend</a
+        >
+        <nav>
+          <a href="#simulator">Machine</a><a href="#states">State machine</a
+          ><a href="#model">Data model</a><a href="#stories">User stories</a>
+        </nav>
+      </div>
+    </header>
+    <main class="wrap" id="app"></main>
+    <dialog>
+      <div id="modal"></div>
+      <button onclick="this.parentNode.close()">Close</button>
+    </dialog>
+    <script src="machine.js"></script>
+    <script src="app.js?v=2"></script>
+  </body>
+</html>
