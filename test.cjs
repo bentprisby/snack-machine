@@ -21,7 +21,7 @@ require("node:vm").runInNewContext(
 const { act, m, state, docs } = context.api;
 const doAction = (...args) => act(m, ...args);
 assert.equal(root.innerHTML.match(/class="slot"/g).length, 35);
-for (const name of ["states", "model", "stories"])
+for (const name of ["algorithm", "model", "stories"])
   assert.ok(docs[name]().includes("<table>"));
 for (const row of "ABCDE")
   for (const col of "1234567") {
@@ -63,4 +63,59 @@ const stories = docs.stories();
 assert.equal((stories.match(/<tr>/g) || []).length, 13);
 for (const topic of ["change runs out", "snack gets stuck", "1,000 machines"])
   assert.ok(stories.includes(topic));
+assert.match(docs.algorithm(), /325 cents/);
+assert.match(docs.present(), /#algorithm/);
+assert.ok(
+  fs
+    .readFileSync("README.md", "utf8")
+    .includes(fs.readFileSync("vend.mmd", "utf8")),
+);
+const slot = m.slots.A1;
+m.id = "A1";
+slot.qty = 2;
+for (let price = 100; price <= 550; price++) {
+  slot.price = price;
+  m.id = "A1";
+  for (let credit = 0; credit <= 1000; credit++) {
+    m.credit = credit;
+    assert.equal(state(m), credit >= price ? "Ready" : "Selected");
+  }
+  for (const credit of [price - 1, price, price + 1, 1000]) {
+    m.credit = credit;
+    m.id = "A1";
+    slot.qty = 2;
+    const sale = doAction("buy");
+    if (credit < price) {
+      assert.equal(sale, undefined);
+      assert.equal(slot.qty, 2);
+      assert.equal(m.credit, credit);
+    } else {
+      assert.equal(sale.returned, credit - price);
+      assert.equal(slot.qty, 1);
+      assert.equal(m.credit, 0);
+      assert.equal(m.id, null);
+    }
+  }
+}
+for (const n of [1, 5, 10, 25, 100, 500]) {
+  m.credit = 1000 - n;
+  doAction("pay", null, n);
+  assert.equal(m.credit, 1000);
+  const count = m.events.length;
+  assert.equal(doAction("pay", null, n), undefined);
+  assert.equal(m.events.length, count);
+  assert.equal(doAction("cancel").returned, 1000);
+}
+slot.price = 325;
+doAction("pick", "A1");
+doAction("pay", null, 500);
+doAction("pick", "A2");
+assert.equal(m.credit, 500);
+doAction("pick", "A1");
+assert.equal(doAction("cancel").returned, 500);
+doAction("pay", null, 500);
+doAction("pick", "A1");
+assert.equal(doAction("buy").returned, 175);
+assert.equal(doAction("buy"), undefined);
+assert.equal(doAction("pick", "A1"), undefined);
 console.log("All checks passed");

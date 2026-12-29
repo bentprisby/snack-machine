@@ -8,28 +8,23 @@ Pick a snack and add cash in either order. Switch snacks to check a new price or
 
 ```mermaid
 flowchart LR
-    I([Idle]) -->|Pick snack| S[Selected]
-    I -->|Insert cash| F[Funded]
-    F -->|Pick snack| Q{Enough credit?}
-    S -->|Add cash| Q
-    Q -->|No| S
-    Q -->|Yes| R[Ready]
-    R -->|Buy| D[Dispense snack<br/>Return change]
-    D --> Z([Idle])
-    I -->|Enter service| O[Service]
-    O --> E[Refill or<br/>change prices]
-    E -->|Exit| Z
-    C[Funded, Selected or Ready] -->|Cancel| X[Return all credit] --> Z
-    
-    classDef idle fill:#24251f,color:#fff,stroke:#24251f
-    classDef ready fill:#ff5729,color:#161712,stroke:#ff5729
-    classDef service fill:#e0e7da,stroke:#74806d
-    class I,Z idle
-    class R ready
-    class O,E service
+    A([Customer action]) -->|Pick or switch| P[Select stocked snack]
+    A -->|Add cash| C[Add accepted amount]
+    P --> Q{Snack selected and<br/>credit covers price?}
+    C --> Q
+    Q -->|No| W[Wait for next action]
+    Q -->|Yes| B[Enable Buy]
+    B -->|Press Buy| D[Remove one item<br/>Return credit minus price]
+    A -->|Cancel or refund| R[Return all credit]
+    D --> Z([Clear credit<br/>and selection])
+    R --> Z
+    classDef dark fill:#24251f,color:#fff,stroke:#24251f
+    classDef buy fill:#ff5729,color:#161712,stroke:#ff5729
+    class A,Z dark
+    class B buy
 ```
 
-The [transition matrix](https://bentprisby.github.io/snack-machine/#states) covers repeat payments and selection changes. Prices start between $1 and $5.50 in 25¢ steps. Each browser stores its own inventory, credit and log.
+The [checkout algorithm](https://bentprisby.github.io/snack-machine/#algorithm) covers repeat payments and selection changes. Prices start between $1 and $5.50 in 25¢ steps. The demo uses browser storage per site origin. It assumes unlimited change and successful dispensing. Service is open to everyone.
 
 ## Run locally
 

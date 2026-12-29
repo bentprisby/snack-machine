@@ -113,35 +113,50 @@ function table(rows) {
   );
 }
 function chart() {
-  return `<div class="chart"><img src="vend.svg" alt="Pick a snack and insert cash in either order. Once credit covers the price, buy to receive the snack and change. Enter service only from Idle.">
+  return `<div class="chart"><img src="vend.svg?v=6" alt="Pick a snack and insert cash in either order. Once credit covers the price, buy to receive the snack and change. Cancel to return all credit.">
  <div class="notes"><p><b>Switch snacks</b>Keep credit and check the new price.</p><p><b>Cancel before buying</b>Return all credit and clear the selection.</p><p><b>Service</b>Only available when idle. Sales pause until exit.</p></div></div>`;
 }
 const docs = {
   code: () => `<h1>Code</h1><div id="reader"></div>`,
   present: () =>
-    `<div class="heading"><h1>How Vend works</h1><a href="#states">Exit presentation</a></div>${chart()}<button onclick="document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()">Toggle full screen</button><a href="vend.mmd" download>Download Mermaid</a>`,
-  states:
-    () => `<div class="heading"><h1>State machine</h1><a href="#present">Present diagram ↗</a></div>${chart()}
- <h2>Transition matrix</h2><p>Start in the <b>${state(m)}</b> row. Follow an action to its next state. A dash means unavailable.</p>${table(
+    `<div class="heading"><h1>Checkout algorithm</h1><a href="#algorithm">Exit presentation</a></div>${chart()}<button onclick="document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()">Toggle full screen</button><a href="vend.mmd?v=6" download>Download Mermaid</a>`,
+  algorithm:
+    () => `<div class="heading"><h1>Algorithm</h1><a href="#present">Present diagram ↗</a></div>
+ <p>Pick a snack and add cash in either order. Vend checks the balance after each choice or payment. Only pressing Buy completes the sale.</p>
+ ${chart()}
+ <h2>How checkout works</h2>
+ ${table([
+   ["Action", "Check", "Result"],
    [
-     [
-       "From",
-       "Insert cash",
-       "Pick / switch",
-       "Buy",
-       "Cancel",
-       "Enter service",
-       "Edit / shuffle",
-       "Exit",
-     ],
-     ["Idle", "Funded", "Selected", "—", "—", "Service", "—", "—"],
-     ["Funded", "Funded", "Check price", "—", "Idle", "—", "—", "—"],
-     ["Selected", "Check price", "Check price", "—", "Idle", "—", "—", "—"],
-     ["Ready", "Ready", "Check price", "Idle", "Idle", "—", "—", "—"],
-     ["Service", "—", "—", "—", "—", "—", "Service", "Idle"],
+     "Pick or switch",
+     "The slot has stock.",
+     "Select that slot and keep the current credit.",
    ],
- )}
- <p><b>Check price</b> → Ready if credit covers the price, otherwise Selected. Sold-out items and payments above the $10 limit are blocked.</p>`,
+   [
+     "Add cash",
+     "Accept 1¢, 5¢, 10¢, 25¢, $1 or $5 up to $10 total.",
+     "Add the payment to credit. Reject the entire payment if it exceeds the limit.",
+   ],
+   [
+     "Check balance",
+     "Is a snack selected?",
+     "If so, show the amount still due or the change due. Otherwise wait for a selection.",
+   ],
+   [
+     "Buy",
+     "A snack is selected, stock is available and credit covers the price.",
+     "Subtract one item, return credit minus price and clear the order.",
+   ],
+   [
+     "Cancel or refund",
+     "A selection or credit exists.",
+     "Return all credit and clear the order. Stock stays the same.",
+   ],
+ ])}
+ <p><b>Example</b> · A $3.25 snack costs 325 cents. Paying $5 leaves 175 cents in change after Buy. Canceling before purchase returns the full $5.</p>
+ <h2>Service and logging</h2>
+ <p>With no selection or credit, open Service to refill slots up to 10 items, set a price from $1 to $5.50 or randomize all prices in 25¢ steps. Exit to resume sales.</p>
+ <p>Vend logs each accepted action and saves the machine in this browser. Rejected actions leave the machine and log unchanged.</p>`,
   model:
     () => `<h1>Data model</h1><p>This browser stores one session, 35 slots and an activity log. Money is stored in cents.</p>${table(
       [
@@ -154,7 +169,7 @@ const docs = {
         [
           "Session",
           "Selected code, credit, service mode",
-          "Credit ≤ $10. These fields and the price determine the state.",
+          "Credit ≤ $10. The selected snack’s price and session fields determine whether Buy is enabled.",
         ],
         [
           "Event",
@@ -190,7 +205,7 @@ const docs = {
       [
         "Customer",
         "Switch snacks without losing credit",
-        "Only the price and balance due change.",
+        "Keep the credit and check whether it covers the new snack.",
       ],
       [
         "Customer",
@@ -241,7 +256,10 @@ const docs = {
 };
 const active = "active";
 function render() {
-  const page = location.hash.slice(1) || "simulator";
+  const page =
+    location.hash === "#states"
+      ? "algorithm"
+      : location.hash.slice(1) || "simulator";
   document
     .querySelectorAll("nav a")
     .forEach((a) => a.classList.toggle(active, a.hash === "#" + page));

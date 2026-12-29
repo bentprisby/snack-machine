@@ -22,7 +22,7 @@ const guide = [
   [
     "const money",
     "Display prices",
-    "Divide cents by 100 and show two decimal places. All calculations use whole cents.",
+    "Divide cents by 100 and show two decimal places. Credit and change use whole cents.",
   ],
   [
     "function act",
@@ -62,7 +62,7 @@ const guide = [
   [
     'case "buy"',
     "Complete a purchase",
-    "Only Ready can dispense. Subtract the price from credit to get change, remove one item and reset the session.",
+    "Buying requires Ready and a stocked slot. Subtract the price from credit to get change, remove one item and reset the session.",
   ],
   [
     "const event =",
