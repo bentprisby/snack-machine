@@ -15,7 +15,7 @@ require("node:vm").runInNewContext(
   fs.readFileSync("machine.js", "utf8") +
     "\n" +
     fs.readFileSync("app.js", "utf8") +
-    "\nthis.api={act,m,state,docs,transitions,initial,flows,flowPanel}",
+    "\nthis.api={act,m,state,docs,initial,flows,flowPanel}",
   context,
 );
 const { act, m, state, docs } = context.api;
@@ -38,7 +38,7 @@ assert.match(docs.model(), /Live inventory/);
 assert.doesNotMatch(docs.model(), /<code>/);
 const doAction = (...args) => act(m, ...args);
 assert.equal(root.innerHTML.match(/class="slot"/g).length, 35);
-for (const name of ["states", "model", "stories"])
+for (const name of ["model", "stories"])
   assert.ok(docs[name]().includes("<table>"));
 for (const row of "ABCDE")
   for (const col of "1234567") {
@@ -102,7 +102,7 @@ for (const topic of [
   "full refund",
 ])
   assert.ok(stories.includes(topic));
-assert.match(docs.states(), /Transition matrix/);
+assert.doesNotMatch(docs.states(), /Transition matrix|<table>/);
 assert.match(docs.present(), /#states/);
 assert.ok(
   fs
@@ -159,7 +159,24 @@ assert.equal(doAction("buy"), undefined);
 assert.equal(doAction("pick", "A1"), undefined);
 
 // Exercise each matrix cell with real actions, including both price outcomes.
-const { initial, transitions } = context.api;
+const { initial } = context.api;
+const transitions = [
+  [
+    "From",
+    "Pay",
+    "Pick / switch",
+    "Buy",
+    "Cancel",
+    "Enter service",
+    "Save / randomize",
+    "Exit",
+  ],
+  ["Idle", "Funded", "Selected", "—", "—", "Service", "—", "—"],
+  ["Funded", "Funded", "Check", "—", "Idle", "—", "—", "—"],
+  ["Selected", "Check", "Check", "—", "Idle", "—", "—", "—"],
+  ["Ready", "Ready", "Check", "Idle", "Idle", "—", "—", "—"],
+  ["Service", "—", "—", "—", "—", "—", "Service", "Idle"],
+];
 const samples = {
   Idle: [null, 0],
   Funded: [null, 200],

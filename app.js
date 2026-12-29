@@ -112,23 +112,6 @@ function table(rows) {
     "</table></div>"
   );
 }
-const transitions = [
-  [
-    "From",
-    "Pay",
-    "Pick / switch",
-    "Buy",
-    "Cancel",
-    "Enter service",
-    "Save / randomize",
-    "Exit",
-  ],
-  ["Idle", "Funded", "Selected", "—", "—", "Service", "—", "—"],
-  ["Funded", "Funded", "Check", "—", "Idle", "—", "—", "—"],
-  ["Selected", "Check", "Check", "—", "Idle", "—", "—", "—"],
-  ["Ready", "Ready", "Check", "Idle", "Idle", "—", "—", "—"],
-  ["Service", "—", "—", "—", "—", "—", "Service", "Idle"],
-];
 const flows = {
   vend: [
     "Overview",
@@ -262,9 +245,7 @@ const docs = {
     key,
   ) => `<div class="heading"><h1>State model</h1><a href="#present">Present charts ↗</a></div>
  <div>Machine state · <strong>${state(m)}</strong></div>
- ${chart(key)}
- <h2>Transition matrix</h2>
- ${table(transitions.map(row => row.map(cell => cell === "Check" ? "Selected or Ready" : cell)))}`,
+ ${chart(key)}`,
   model: () => `${dataModel()}
  <h2>Live inventory</h2>${table([
    ["Row", 1, 2, 3, 4, 5, 6, 7],
