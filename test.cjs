@@ -15,7 +15,7 @@ require("node:vm").runInNewContext(
   fs.readFileSync("machine.js", "utf8") +
     "\n" +
     fs.readFileSync("app.js", "utf8") +
-    "\nthis.api={act,m,state,docs,transitions,initial,routes,mapContent}",
+    "\nthis.api={act,m,state,docs,transitions,initial,routes,mapContent,flows,flowPanel}",
   context,
 );
 const { act, m, state, docs } = context.api;
@@ -66,9 +66,18 @@ assert.equal(m.slots.B1.qty, 0);
 assert.equal(state(m), "Idle");
 assert.equal(m.credit, 0);
 assert.equal(m.events[0].type, "buy");
-assert.match(docs.present(), /state-map/);
+assert.match(docs.present(), /vend.svg/);
+assert.match(context.api.flowPanel("nodes"), /state-map/);
+for (const key of Object.keys(context.api.flows)) {
+  const file = key === "vend" ? key : "charts/" + key;
+  for (const ext of [".svg", ".mmd"]) {
+    assert.ok(context.api.flowPanel(key).includes(file + ext));
+    assert.ok(fs.existsSync(file + ext));
+  }
+}
 require("node:vm").runInNewContext(
-  fs.readFileSync("source.js", "utf8") + "\nthis.reader={guide,sections}",
+  fs.readFileSync("source.js", "utf8") +
+    "\nthis.reader={guide,sections,chartSections}",
   context,
 );
 assert.match(docs.code(), /id="reader"/);
@@ -219,3 +228,38 @@ for (const [from, edges] of Object.entries(context.api.routes)) {
   for (const to of Object.keys(edges)) mapped.add(from + " --> " + to);
 }
 assert.deepEqual(mapped, observed);
+
+for (const key of Object.keys(context.api.flows)) {
+  const prefix = context.reader.chartSections[key][0];
+  assert.ok(context.reader.guide.some(([name]) => name === prefix));
+  if (key !== "vend") assert.ok(fs.existsSync("charts/" + key + "-mobile.svg"));
+}
+const boundary = initial();
+function blocked(...args) {
+  const before = JSON.stringify(boundary);
+  assert.equal(act(boundary, ...args), undefined);
+  assert.equal(JSON.stringify(boundary), before);
+}
+blocked("pay", null, 50);
+blocked("pick", "Z9");
+act(boundary, "pick", "A1");
+assert.equal(act(boundary, "cancel").returned, 0);
+act(boundary, "enter");
+for (const edit of [
+  { qty: 6, price: 200 },
+  { qty: 8.5, price: 200 },
+  { qty: 10, price: 99 },
+  { qty: 10, price: 551 },
+  { qty: 10, price: 100.5 },
+])
+  blocked("save", "A1", edit);
+blocked("save", "Z9", { qty: 10, price: 200 });
+assert.ok(act(boundary, "save", "A1", { qty: 7, price: 100 }));
+assert.ok(act(boundary, "save", "A1", { qty: 10, price: 550 }));
+act(boundary, "exit");
+act(boundary, "pick", "A1");
+act(boundary, "pay", null, 500);
+act(boundary, "pay", null, 100);
+boundary.slots.A1.qty = 0;
+blocked("buy");
+assert.equal(act(boundary, "cancel").returned, 600);

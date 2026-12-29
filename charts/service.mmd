@@ -1,0 +1,38 @@
+---
+config:
+  theme: base
+  layout: dagre
+  htmlLabels: false
+  themeVariables:
+    fontFamily: Arial
+    fontSize: 17px
+    primaryColor: '#f6f5ee'
+    primaryBorderColor: '#77786f'
+    primaryTextColor: '#22231f'
+    lineColor: '#595b55'
+    edgeLabelBackground: '#ffffff'
+  flowchart:
+    curve: linear
+    rankSpacing: 26
+    nodeSpacing: 30
+    padding: 7
+---
+flowchart LR
+  start([Open Service]) --> idle{Idle?}
+  idle -->|No| block[Entry blocked<br/>Buy or cancel first]
+  idle -->|Yes| service([Service])
+  service -->|Edit a slot| valid{Valid slot, price<br/>and stock?}
+  valid -->|Yes| save[Save price and stock]
+  valid -->|No| reject[Reject edit<br/>Keep old values]
+  service -->|Randomize| confirm{Confirm?}
+  confirm -->|Yes| shuffle[Replace all 35 prices]
+  confirm -->|No| keep[Keep all prices]
+  service -->|Done| exit([Idle])
+  service -->|Customer action| pause[Sales paused]
+  save & reject & shuffle & keep & pause --> stay([Stay in Service])
+  class start origin
+  class block,reject,pause blocked
+  class service,exit,stay result
+  classDef origin fill:#22231f,color:#ffffff,stroke:#22231f
+  classDef result fill:#ffe7da,color:#22231f,stroke:#ed5728,stroke-width:2px
+  classDef blocked fill:#fce9e7,color:#912816,stroke:#b74734

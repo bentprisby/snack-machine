@@ -1,0 +1,37 @@
+---
+config:
+  theme: base
+  layout: dagre
+  htmlLabels: false
+  themeVariables:
+    fontFamily: Arial
+    fontSize: 17px
+    primaryColor: '#f6f5ee'
+    primaryBorderColor: '#77786f'
+    primaryTextColor: '#22231f'
+    lineColor: '#595b55'
+    edgeLabelBackground: '#ffffff'
+  flowchart:
+    curve: linear
+    rankSpacing: 26
+    nodeSpacing: 30
+    padding: 7
+---
+flowchart LR
+  start([Buy]) --> valid{Ready?}
+  valid -->|No| block[Block sale<br/>Keep credit and stock]
+  valid -->|Yes| stock{Item in stock?}
+  stock -->|No| block
+  stock -->|Yes| vend[Dispense one item<br/>Subtract one from stock]
+  vend --> extra{Credit above<br/>the price?}
+  extra -->|Yes| change[Return difference]
+  extra -->|No| exact[Exact payment<br/>No change]
+  change --> reset[Clear selection<br/>and credit]
+  exact --> reset
+  reset --> idle([Idle])
+  class start origin
+  class block blocked
+  class idle result
+  classDef origin fill:#22231f,color:#ffffff,stroke:#22231f
+  classDef result fill:#ffe7da,color:#22231f,stroke:#ed5728,stroke-width:2px
+  classDef blocked fill:#fce9e7,color:#912816,stroke:#b74734

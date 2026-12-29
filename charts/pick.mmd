@@ -1,0 +1,36 @@
+---
+config:
+  theme: base
+  layout: dagre
+  htmlLabels: false
+  themeVariables:
+    fontFamily: Arial
+    fontSize: 17px
+    primaryColor: '#f6f5ee'
+    primaryBorderColor: '#77786f'
+    primaryTextColor: '#22231f'
+    lineColor: '#595b55'
+    edgeLabelBackground: '#ffffff'
+  flowchart:
+    curve: linear
+    rankSpacing: 26
+    nodeSpacing: 30
+    padding: 7
+---
+flowchart LR
+  start([Choose a slot]) --> valid{Slot exists?}
+  valid -->|No| block[Keep prior choice<br/>and credit]
+  valid -->|Yes| mode{In service?}
+  mode -->|Yes| edit[Open stock and<br/>price editor] --> service([Service])
+  mode -->|No| stock{Any stock?}
+  stock -->|No| block
+  stock -->|Yes| choose[Select this slot<br/>Keep all credit]
+  choose --> price{Credit covers<br/>the price?}
+  price -->|No| selected([Selected])
+  price -->|Yes| ready([Ready])
+  class start origin
+  class block blocked
+  class ready,selected,service result
+  classDef origin fill:#22231f,color:#ffffff,stroke:#22231f
+  classDef result fill:#ffe7da,color:#22231f,stroke:#ed5728,stroke-width:2px
+  classDef blocked fill:#fce9e7,color:#912816,stroke:#b74734

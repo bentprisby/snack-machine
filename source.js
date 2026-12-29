@@ -12,7 +12,7 @@ const guide = [
   [
     "const initial",
     "New session",
-    "Index the slots by code so a selection like B1 finds its snack directly. Start with no credit, selection or events.",
+    "Index the slots by code so a selection like B1 finds its snack directly. Start in Idle with no credit, selection or events. The interface calls this only when there is no saved session to restore.",
   ],
   [
     "function state",
@@ -27,47 +27,47 @@ const guide = [
   [
     "function act",
     "Route an action",
-    "Remember the starting state and look up both the requested and selected slots. During service, only edits and exit are allowed.",
+    "Remember the starting state and look up both the requested and selected slots. During Service, only saving a slot, randomizing prices and exiting are allowed. Rejected actions return before the log is updated.",
   ],
   [
     'case "enter"',
     "Service access",
-    "Operators can enter only when the machine is idle. Exiting reopens sales.",
+    "Only Idle can enter Service. An active selection or any credit blocks entry. Done exits Service and returns the machine to Idle.",
   ],
   [
     'case "shuffle"',
     "Randomize prices",
-    "Assign a new random price to each slot and record each price change.",
+    "After confirmation, set each slot to a random price in 25¢ steps from $1 to $5.50. Stock stays unchanged. Declining the prompt skips this action.",
   ],
   [
     'case "save"',
     "Restock and edit",
-    "Validate the price and stock before saving. Refills can only increase stock up to 10. Prices must stay between $1 and $5.50.",
+    "Save both fields together for an existing slot. The price must be 100 to 550 whole cents. Stock must be a whole number between the current count and 10. An invalid field blocks the entire save.",
   ],
   [
     'case "pick"',
     "Choose a snack",
-    "Reject empty slots. Switching snacks changes the selected code and keeps the credit.",
+    "Reject missing or sold-out slots without losing the previous choice. A valid pick keeps all credit. The selected price determines whether the machine is Selected or Ready.",
   ],
   [
     'case "pay"',
     "Accept cash",
-    "Accept six denominations. Reject a payment if it would raise the balance above $10.",
+    "Accept 1¢, 5¢, 10¢, 25¢, $1 or $5. Exactly $10 is allowed. Reject the entire payment above that limit. Credit alone means Funded. With a snack selected, compare the new total with its price.",
   ],
   [
     'case "cancel"',
     "Refund",
-    "Return all credit and clear the selection. Inventory stays the same.",
+    "Cancel clears a selection even at zero credit. Refund returns all credit. Both return to Idle without changing stock. Idle and Service block cancellation.",
   ],
   [
     'case "buy"',
     "Complete a purchase",
-    "Buying requires Ready and a stocked slot. Subtract the price from credit to get change, remove one item and reset the session.",
+    "Require Ready and check stock again. Dispense one item, return any excess credit and clear the selection and balance. Exact payment returns zero. The last item leaves the slot sold out.",
   ],
   [
     "const event =",
     "Log the result",
-    "Save the action, time, amounts and state change. Insert the event first so the log shows the latest action at the top.",
+    "Save the action, time, amounts and state change. Accepted actions are logged even when the state stays the same. The newest entry comes first.",
   ],
 ];
 function sections(text) {
@@ -86,7 +86,17 @@ function sections(text) {
     return { ...part, text: lines.slice(part.start, end).join("\n") };
   });
 }
-async function openReader(reader) {
+// The first section for each chart is the entry point from the state model.
+const chartSections = {
+  vend: ["function state", "function act", "const event =", "const money"],
+  start: ["const initial", "const randomPrice", "const catalog"],
+  service: ['case "enter"', 'case "shuffle"', 'case "save"'],
+  pick: ['case "pick"'],
+  pay: ['case "pay"'],
+  cancel: ['case "cancel"'],
+  buy: ['case "buy"'],
+};
+async function openReader(reader, chart) {
   reader.innerHTML = `<div class="reader-tools">
     <label>Section<select disabled></select></label>
     <a href="https://github.com/bentprisby/snack-machine/blob/main/machine.js">View machine.js on GitHub ↗</a>
@@ -100,6 +110,10 @@ async function openReader(reader) {
     const parts = sections(text);
     parts.forEach(({ title }, i) => part.add(new Option(i + 1 + ". " + title)));
     part.add(new Option("Full file"));
+    const prefix = Object.hasOwn(chartSections, chart)
+      ? chartSections[chart][0]
+      : "function state";
+    part.selectedIndex = guide.findIndex(([name]) => name === prefix);
     part.disabled = false;
     part.onchange = () => showSource(area, part, parts, text);
     part.onchange();
@@ -117,7 +131,11 @@ function showSource(area, part, parts, text) {
   };
   const first = item.start + 1;
   const last = first + item.text.trimEnd().split("\n").length - 1;
-  area.innerHTML = `<p></p><div class="source-bar"><span>${first === last ? "Line " + first : "Lines " + first + "–" + last}</span><button ${i === 0 ? "disabled" : ""}>← Previous</button><button ${i === parts.length ? "disabled" : ""}>${i === parts.length - 1 ? "Full file" : "Next"} →</button></div><pre tabindex="0"><code></code></pre>`;
+  const chart =
+    Object.keys(chartSections).find((key) =>
+      chartSections[key].includes(guide[i]?.[0]),
+    ) ?? "vend";
+  area.innerHTML = `<a class="chart-back" href="#states/${chart}">View ${flows[chart][0]} chart ↗</a><p></p><div class="source-bar"><span>${first === last ? "Line " + first : "Lines " + first + "–" + last}</span><button ${i === 0 ? "disabled" : ""}>← Previous</button><button ${i === parts.length ? "disabled" : ""}>${i === parts.length - 1 ? "Full file" : "Next"} →</button></div><pre tabindex="0"><code></code></pre>`;
   area.querySelector("p").textContent = item.note;
   area.querySelector("code").textContent = item.text;
   area.querySelectorAll("button").forEach(
