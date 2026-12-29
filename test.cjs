@@ -15,13 +15,25 @@ require("node:vm").runInNewContext(
   fs.readFileSync("machine.js", "utf8") +
     "\n" +
     fs.readFileSync("app.js", "utf8") +
-    "\nthis.api={act,m,state,docs,transitions,initial}",
+    "\nthis.api={act,m,state,docs,transitions,initial,routes,mapContent}",
   context,
 );
 const { act, m, state, docs } = context.api;
 assert.equal(docs.design, undefined);
 assert.doesNotMatch(fs.readFileSync("index.html", "utf8"), /#design/);
-assert.match(docs.model(), /Example purchase/);
+assert.doesNotMatch(
+  docs.model(),
+  /Example purchase|Classic Chips|Before the purchase/,
+);
+for (const field of [
+  "Snack slots",
+  "Current session",
+  "Activity history",
+  "Remaining credit",
+  "Previous state",
+  "New state",
+])
+  assert.ok(docs.model().includes(field));
 assert.match(docs.model(), /Live inventory/);
 assert.doesNotMatch(docs.model(), /<code>/);
 const doAction = (...args) => act(m, ...args);
@@ -54,7 +66,7 @@ assert.equal(m.slots.B1.qty, 0);
 assert.equal(state(m), "Idle");
 assert.equal(m.credit, 0);
 assert.equal(m.events[0].type, "buy");
-assert.match(docs.present(), /vend.svg/);
+assert.match(docs.present(), /state-map/);
 require("node:vm").runInNewContext(
   fs.readFileSync("source.js", "utf8") + "\nthis.reader={guide,sections}",
   context,
@@ -199,3 +211,11 @@ console.log(
     observed.size +
     " distinct state pairs.",
 );
+
+const mapped = new Set();
+for (const [from, edges] of Object.entries(context.api.routes)) {
+  const html = context.api.mapContent(from);
+  assert.equal((html.match(/aria-pressed="true"/g) || []).length, 2);
+  for (const to of Object.keys(edges)) mapped.add(from + " --> " + to);
+}
+assert.deepEqual(mapped, observed);

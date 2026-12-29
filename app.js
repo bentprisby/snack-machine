@@ -129,42 +129,191 @@ const transitions = [
   ["Ready", "Ready", "Check", "Idle", "Idle", "—", "—", "—"],
   ["Service", "—", "—", "—", "—", "—", "Service", "Idle"],
 ];
+const stateInfo = {
+  Idle: "No snack selected and no money inserted.",
+  Funded: "Money inserted, but no snack selected.",
+  Selected: "A snack is selected. More money is needed.",
+  Ready: "The credit covers the selected snack.",
+  Service: "Sales are paused for maintenance.",
+};
+// Each route gives the short arrow label and its explanation for the presenter.
+const routes = {
+  Idle: {
+    Funded: ["Pay", "Insert money first."],
+    Selected: ["Pick", "Choose a snack first."],
+    Service: ["Service", "Open the service controls."],
+  },
+  Funded: {
+    Ready: ["Pick · covered", "Choose a snack you can afford."],
+    Selected: [
+      "Pick · short",
+      "Choose a snack that costs more than your credit.",
+    ],
+    Idle: ["Refund", "Get all your money back."],
+    Funded: ["Add cash", "Insert more money without choosing a snack."],
+  },
+  Selected: {
+    Ready: [
+      "Pay / switch",
+      "Add enough money or switch to a snack you can afford.",
+    ],
+    Idle: ["Cancel", "Cancel and get back any money you inserted."],
+    Selected: [
+      "Still short",
+      "Add money or switch snacks and still owe money.",
+    ],
+  },
+  Ready: {
+    Idle: [
+      "Buy / cancel",
+      "Buy and collect change, or cancel for a full refund.",
+    ],
+    Selected: ["Switch", "Choose a snack that costs more than your credit."],
+    Ready: ["Covered", "Add money or choose another snack you can afford."],
+  },
+  Service: {
+    Idle: ["Done", "Close the service controls to resume sales."],
+    Service: ["Edit", "Refill a slot, change a price or randomize prices."],
+  },
+};
+function nodeMap(from, narrow) {
+  const positions = narrow
+    ? {
+        Service: [160, 46],
+        Idle: [160, 171],
+        Funded: [49, 310],
+        Selected: [271, 310],
+        Ready: [160, 450],
+      }
+    : {
+        Service: [85, 180],
+        Idle: [325, 180],
+        Funded: [580, 78],
+        Selected: [580, 282],
+        Ready: [875, 180],
+      };
+  const radius = narrow ? 40 : 57;
+  const paths = [];
+  const labels = [];
+  const seen = new Set();
+  // Draw shared links once, giving the highlighted direction priority.
+  for (const start of [from, ...Object.keys(routes)]) {
+    for (const [end, [label]] of Object.entries(routes[start])) {
+      const pair = [start, end].sort().join("-");
+      const active = start === from;
+      if (start === end || seen.has(pair) || (!active && pair === "Idle-Ready"))
+        continue;
+      seen.add(pair);
+      const [x, y] = positions[start],
+        [u, v] = positions[end];
+      const angle = Math.atan2(v - y, u - x);
+      const dx = Math.cos(angle),
+        dy = Math.sin(angle);
+      const d = `M ${x + dx * radius} ${y + dy * radius} L ${u - dx * (radius + 5)} ${v - dy * (radius + 5)}`;
+      const lx = (x + u) / 2,
+        ly = (y + v) / 2;
+      paths.push(
+        `<path d="${d}" class="${active ? "outgoing" : "link"}" ${active ? `marker-end="url(#tip-${narrow})"` : ""}/>`,
+      );
+      if (active)
+        labels.push(`<text class="route" x="${lx}" y="${ly}">${label}</text>`);
+    }
+  }
+  return `<svg class="${narrow ? "portrait" : "landscape"}" viewBox="0 0 ${narrow ? "320 500" : "960 360"}" role="group" aria-label="Machine states">
+    <defs><marker id="tip-${narrow}" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path fill="#d83d14" d="M0 0L7 3.5L0 7Z"/></marker></defs>
+    <g aria-hidden="true">${paths.join("")}${labels.join("")}</g>
+    ${Object.entries(positions)
+      .map(
+        ([name, [x, y]]) =>
+          `<g role="button" data-state="${name}" tabindex="0" aria-pressed="${name === from}" transform="translate(${x} ${y})"><circle r="${radius}"/><text>${name}</text></g>`,
+      )
+      .join("")}
+  </svg>`;
+}
+function mapContent(from) {
+  return `${nodeMap(from, false)}${nodeMap(from, true)}
+  <div class="map-key" aria-live="polite">
+    <p><strong>${from}</strong> ${stateInfo[from]}</p>
+    <ul>${Object.entries(routes[from])
+      .map(
+        ([end, [, detail]]) =>
+          `<li><b>${end === from ? "↻ Stay in " : "To "}${end}</b> ${detail}</li>`,
+      )
+      .join("")}</ul>
+  </div>`;
+}
+function exploreState(event) {
+  const node = event.target.closest("[data-state]");
+  if (
+    !node ||
+    (event.type === "keydown" && !["Enter", " "].includes(event.key))
+  )
+    return;
+  event.preventDefault();
+  const name = node.dataset.state;
+  const map = event.currentTarget;
+  const layout = node.closest("svg").getAttribute("class");
+  map.innerHTML = mapContent(name);
+  map
+    .querySelector(`.${layout} [data-state="${name}"]`)
+    .focus({ preventScroll: true });
+}
 function chart() {
-  return `<div class="chart"><img src="vend.svg?v=7" alt="A new session starts in Idle. Paying first leads to Funded. Picking first leads to Selected. Covering the selected price leads to Ready. Buy or cancel returns to Idle. Enter service from Idle and exit back to Idle.">
- <div class="notes"><p><b>Pick</b>Choose or switch to a stocked snack. Keep the credit.</p><p><b>Short</b>Credit is below the selected price after the action.</p><p><b>Covered</b>Credit equals or exceeds the price. Press Buy to dispense.</p></div></div>`;
+  return `<p>Choose a node to see where you can go next. Exploring the map leaves the machine unchanged.</p>
+    <div class="state-map" onclick="exploreState(event)" onkeydown="exploreState(event)">${mapContent(state(m))}</div>`;
 }
 function dataModel() {
-  return `<section class="model">
+  const records = [
+    [
+      "Snack slots",
+      "One record for each of the 35 slots.",
+      [
+        ["Slot code", "The location of the snack, from A1 to E7."],
+        ["Snack name", "The product assigned to the slot."],
+        ["Price", "The cost of one item."],
+        ["Quantity", "How many items are left, from 0 to 10."],
+      ],
+    ],
+    [
+      "Current session",
+      "What the machine remembers right now.",
+      [
+        ["Selection", "The chosen slot code, or no selection."],
+        ["Credit", "Money available to spend, up to $10."],
+        ["Service mode", "Whether sales are paused for maintenance."],
+        [
+          "Machine state",
+          "Calculated from the session and the selected price.",
+        ],
+      ],
+    ],
+    [
+      "Activity history",
+      "One record for each accepted action.",
+      [
+        ["Time", "When the action happened."],
+        ["Action", "What the customer or operator did."],
+        ["Slot code", "Which slot was involved, if any."],
+        ["Amount", "Money inserted or the price paid."],
+        ["Money returned", "Change or a refund."],
+        ["Remaining credit", "Balance after the action."],
+        ["Previous state", "Machine state before the action."],
+        ["New state", "Machine state after the action."],
+        ["Description", "A short summary of what happened."],
+      ],
+    ],
+  ];
+  return `<section class="records">
     <h1>Data model</h1>
-    <p>The machine tracks what’s in each slot, what the customer chooses and what happens after each action.</p>
-    <h2>Example purchase</h2>
-    <div class="model-grid">
-      <section>
-        <h3><span>1</span> Before the purchase</h3>
-        <dl>
-          <div><dt>Slot A1</dt><dd>Classic Chips</dd></div>
-          <div><dt>Price per bag</dt><dd>$2.00</dd></div>
-          <div><dt>Bags in stock</dt><dd>7</dd></div>
-        </dl>
-      </section>
-      <section>
-        <h3><span>2</span> Customer choice &amp; payment</h3>
-        <dl>
-          <div><dt>Selected slot</dt><dd>A1</dd></div>
-          <div><dt>Money inserted</dt><dd>$3.00</dd></div>
-          <div><dt>Machine status</dt><dd>Ready to buy</dd></div>
-        </dl>
-      </section>
-      <section>
-        <h3><span>3</span> After the purchase</h3>
-        <dl>
-          <div><dt>Dispensed</dt><dd>1 bag</dd></div>
-          <div><dt>Change returned</dt><dd>$1.00</dd></div>
-          <div><dt>Bags left in A1</dt><dd>6</dd></div>
-        </dl>
-      </section>
-    </div>
-    <p class="model-log"><strong>Activity log</strong> The machine records the selection, each payment and the sale. It then clears the selection and resets the balance to $0.00.</p>
+    <p>The browser saves three kinds of information. It stores money in cents and displays it in dollars.</p>
+    <div class="record-grid">${records
+      .map(
+        ([title, summary, fields]) => `
+      <section><h2>${title}</h2><p>${summary}</p>
+      <dl>${fields.map(([name, description]) => `<div><dt>${name}</dt><dd>${description}</dd></div>`).join("")}</dl>
+      </section>`,
+      )
+      .join("")}</div>
   </section>`;
 }
 const docs = {
@@ -172,8 +321,8 @@ const docs = {
   present: () =>
     `<div class="heading"><h1>Vend state model</h1><a href="#states">Exit presentation</a></div>${chart()}<button onclick="document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()">Toggle full screen</button><a href="vend.mmd?v=7" download>Download Mermaid</a>`,
   states:
-    () => `<div class="heading"><h1>State model</h1><a href="#present">Present diagram ↗</a></div>
- <p>Current state · <strong>${state(m)}</strong>. A new session starts in Idle. Reloading restores the saved session.</p>
+    () => `<div class="heading"><h1>State model</h1><a href="#present">Present map ↗</a></div>
+ <p>Machine state · <strong>${state(m)}</strong>. A new session starts in Idle. Reloading restores the saved session.</p>
  ${chart()}
  <h2>What each state means</h2>
  ${table([
@@ -212,7 +361,7 @@ const docs = {
  <p><b>Pay</b> · Accept 1¢, 5¢, 10¢, 25¢, $1 or $5. Reject any payment that would take credit above $10.</p>
  <p><b>Buy</b> · Dispense one item, reduce stock by one and return credit minus price. <b>Cancel</b> returns all credit without changing stock. Both clear the selection and credit.</p>
  <p><b>Service</b> · Refill up to 10 items per slot, set a price from $1 to $5.50 or randomize all prices in 25¢ steps.</p>
- <p>Only accepted actions appear in the log. A loop means the state name stays the same, even if credit, stock or price changes.</p>`,
+ <p>Only accepted actions appear in the log. An action can change the credit, stock or price without changing the state.</p>`,
   model: () => `${dataModel()}
  <h2>Live inventory</h2>${table([
    ["Row", 1, 2, 3, 4, 5, 6, 7],
