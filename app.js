@@ -117,6 +117,7 @@ function chart() {
  <div class="notes"><p><b>Switch snacks</b>Keep credit and check the new price.</p><p><b>Cancel before buying</b>Return all credit and clear the selection.</p><p><b>Service</b>Only available when idle. Sales pause until exit.</p></div></div>`;
 }
 const docs = {
+  code: () => `<h1>Code</h1><div id="reader"></div>`,
   present: () =>
     `<div class="heading"><h1>How Vend works</h1><a href="#states">Exit presentation</a></div>${chart()}<button onclick="document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()">Toggle full screen</button><a href="vend.mmd" download>Download Mermaid</a>`,
   states:
@@ -227,6 +228,7 @@ function render() {
   app.innerHTML = Object.hasOwn(docs, page)
     ? "<article>" + docs[page]() + "</article>"
     : simulator();
+  if (page === "code") openReader(document.getElementById("reader"));
 }
 onhashchange = () => {
   render();

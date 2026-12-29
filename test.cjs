@@ -49,5 +49,16 @@ assert.equal(m.slots.B1.qty, 0);
 assert.equal(state(m), "Idle");
 assert.equal(m.credit, 0);
 assert.equal(m.events[0].type, "buy");
-console.log("All checks passed");
 assert.match(docs.present(), /vend.svg/);
+require("node:vm").runInNewContext(
+  fs.readFileSync("source.js", "utf8") + "\nthis.reader={guide,sections}",
+  context,
+);
+assert.match(docs.code(), /id="reader"/);
+for (const [file, entries] of Object.entries(context.reader.guide)) {
+  const raw = fs.readFileSync(file, "utf8");
+  const parts = context.reader.sections(file, raw);
+  assert.equal(parts.length, entries.length);
+  assert.equal(parts.map((p) => p.text).join("\n"), raw);
+}
+console.log("All checks passed");
