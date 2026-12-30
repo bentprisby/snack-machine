@@ -69,6 +69,11 @@ const guide = [
     "Log the result",
     "Save the action, time, amounts and state change. Accepted actions are logged even when the state stays the same. The newest entry comes first.",
   ],
+  [
+    "function cashSummary",
+    "Cash in machine",
+    "Add accepted payments, then subtract change and refunds. A purchase converts credit to sales. Counting the sale as another payment would double-count the cash.",
+  ],
 ];
 function sections(text) {
   const lines = text.split("\n");
@@ -88,7 +93,13 @@ function sections(text) {
 }
 // The first section for each chart is the entry point from the state model.
 const chartSections = {
-  vend: ["function state", "function act", "const event =", "const money"],
+  vend: [
+    "function state",
+    "function act",
+    "const event =",
+    "const money",
+    "function cashSummary",
+  ],
   start: ["const initial", "const randomPrice", "const catalog"],
   service: ['case "enter"', 'case "shuffle"', 'case "save"'],
   pick: ['case "pick"'],
@@ -104,7 +115,7 @@ async function openReader(reader, chart) {
   const part = reader.querySelector("select");
   const area = reader.querySelector(".excerpt");
   try {
-    const res = await fetch("machine.js?v=3");
+    const res = await fetch("machine.js?v=4");
     if (!res.ok) throw Error();
     const text = await res.text();
     const parts = sections(text);

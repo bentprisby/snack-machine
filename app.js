@@ -65,6 +65,24 @@ function historyList(events) {
   );
 }
 localStorage.setItem(key, JSON.stringify(m));
+function cashPanel() {
+  const cash = cashSummary(m);
+  return `<section class="cash-panel">
+    <h2>Cash in machine</h2>
+    <strong class="cash-total">${money(cash.balance)}</strong>
+    <dl>
+      <div><dt>Cash inserted</dt><dd>${money(cash.inserted)}</dd></div>
+      <div><dt>Change returned</dt><dd>−${money(cash.change)}</dd></div>
+      <div><dt>Refunds paid</dt><dd>−${money(cash.refunds)}</dd></div>
+    </dl>
+    <h3>What’s in the balance?</h3>
+    <dl>
+      <div><dt>Completed sales</dt><dd>${money(cash.sales)}</dd></div>
+      <div><dt>Customer credit</dt><dd>${money(cash.credit)}</dd></div>
+    </dl>
+    <p>Credit stays refundable until the customer buys a snack. Totals include all activity saved in this browser.</p>
+  </section>`;
+}
 function simulator() {
   const s = m.slots[m.id],
     st = state(m),
@@ -94,6 +112,7 @@ function simulator() {
  <div class="actions"><button class="primary" onclick="run('buy')" ${st !== "Ready" ? "disabled" : ""}>Buy ${s ? money(s.price) : "snack"} ${icon("arrow")}</button>
  <button class="refund" onclick="run('cancel')" ${idle ? "disabled" : ""}>${m.credit ? "Refund " + money(m.credit) : "Cancel"}</button></div>`
  }</section>
+ <button class="log cash-button" onclick="popup(cashPanel())">Cash in machine <strong>${money(cashSummary(m).balance)}</strong>${icon("arrow")}</button>
  <button class="log" onclick="popup('<h2>Activity log</h2>'+historyList(m.events))">${icon("log")} Activity log ${icon("arrow")}</button></aside></div>`;
 }
 function table(rows) {
@@ -247,10 +266,33 @@ function dataModel() {
       },
       "The newest action is first. After the sale, the customer gets 75¢ back, credit resets to $0 and A2 has 4 bags left.",
     ],
+    [
+      "Cash in machine",
+      "Calculated from saved transactions and current credit. The machine starts with $0.",
+      [
+        ["Cash inserted", "Total of all accepted payments."],
+        ["Change returned", "Excess money given back after purchases."],
+        ["Refunds paid", "Credit returned when customers cancel."],
+        ["Completed sales", "Total price of all snacks sold."],
+        ["Customer credit", "Money still available to spend or refund."],
+        ["Cash balance", "Cash inserted minus change and refunds."],
+      ],
+      "cashSummary(m)",
+      {
+        inserted: 300,
+        change: 75,
+        refunds: 0,
+        sales: 225,
+        credit: 0,
+        balance: 225,
+      },
+      "After this first sale, $3.00 inserted minus $0.75 in change leaves $2.25. The sale moves money from customer credit to sales without counting it twice.",
+    ],
   ];
   return `<section class="records">
     <h1>Data model</h1>
-    <p>The browser saves one machine record as JSON in local storage. These examples show excerpts from the same transaction. All money amounts are in cents.</p>
+    <p>The browser saves one machine record as JSON in local storage. The examples show one transaction and the cash totals calculated from it. All money amounts are in cents.</p>
+    <button class="live-cash" onclick="popup(cashPanel())">View live cash balance <strong>${money(cashSummary(m).balance)}</strong>${icon("arrow")}</button>
     <div class="record-grid">${records
       .map(
         ([title, summary, fields, path, example, note]) => `
@@ -343,6 +385,11 @@ const docs = {
         "In <b>Service</b>, I change one slot from $2 to $2.25 and save. After I press <b>Done</b>, the new price appears and the item count stays the same.",
       ],
       [
+        "Check the cash in the machine",
+        "Separate completed sales from refundable credit.",
+        "I open <b>Cash in machine</b> to see payments, change and refunds. After a $3 payment and 75¢ change, the balance rises by $2.25.",
+      ],
+      [
         "Review recent transactions",
         "Check what was sold and how much change was returned.",
         "I open <b>Activity log</b>. The newest entry appears first. A sale shows the time, snack, price, change and the move from Ready to Idle.",
@@ -377,6 +424,10 @@ function render() {
   app.innerHTML = Object.hasOwn(docs, page)
     ? "<article>" + docs[page](key) + "</article>"
     : simulator();
+  if (page === "simulator" && detail === "cash") {
+    history.replaceState(null, "", "#simulator");
+    popup(cashPanel());
+  }
   if (page === "code") openReader(document.getElementById("reader"), key);
   if (page === "states" || page === "present")
     app.querySelector(".heading a").hash =

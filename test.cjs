@@ -15,7 +15,7 @@ require("node:vm").runInNewContext(
   fs.readFileSync("machine.js", "utf8") +
     "\n" +
     fs.readFileSync("app.js", "utf8") +
-    "\nthis.api={act,m,state,docs,initial,flows,flowPanel}",
+    "\nthis.api={act,m,cashSummary,state,docs,initial,flows,flowPanel}",
   context,
 );
 const { act, m, state, docs } = context.api;
@@ -38,8 +38,8 @@ assert.match(docs.model(), /Live inventory/);
 const examples = [
   ...docs.model().matchAll(/<pre><code>([\s\S]*?)<\/code><\/pre>/g),
 ].map(([, json]) => JSON.parse(json));
-assert.equal(examples.length, 3);
-const [slots, session, savedSale] = examples;
+assert.equal(examples.length, 4);
+const [slots, session, savedSale, cashExample] = examples;
 const demo = { slots, ...session, events: [] };
 assert.equal(state(demo), "Ready");
 const saleExample = act(demo, "buy");
@@ -47,6 +47,8 @@ assert.deepEqual({ ...saleExample, time: savedSale.time }, savedSale);
 assert.equal(demo.slots.A2.qty, 4);
 assert.equal(demo.id, null);
 assert.equal(demo.credit, 0);
+demo.events.push({ type: "pay", amount: 300 });
+assert.deepEqual({ ...context.api.cashSummary(demo) }, cashExample);
 const doAction = (...args) => act(m, ...args);
 assert.equal(root.innerHTML.match(/class="slot"/g).length, 35);
 for (const name of ["model", "stories"])
@@ -101,7 +103,7 @@ require("node:vm").runInNewContext(
 assert.match(docs.code(), /id="reader"/);
 const raw = fs.readFileSync("machine.js", "utf8");
 const parts = context.reader.sections(raw);
-assert.equal(parts.length, 14);
+assert.equal(parts.length, 15);
 assert.equal(parts.map((p) => p.text).join("\n"), raw);
 const stories = docs.stories();
 const edgeCases = stories.split("<h2>Edge cases</h2>")[1];
@@ -112,7 +114,7 @@ const [customer, operator] = stories
   .split("<h2>Edge cases</h2>")[0]
   .split("<h2>Operator</h2>");
 assert.equal(customer.match(/<tr>/g).length, 8);
-assert.equal(operator.match(/<tr>/g).length, 4);
+assert.equal(operator.match(/<tr>/g).length, 5);
 for (const goal of ["Refill a slot", "Change a snack’s price", "Activity log"])
   assert.ok(operator.includes(goal));
 assert.doesNotMatch(stories, /proposed features|1,000 machines/);
@@ -298,3 +300,45 @@ act(boundary, "pay", null, 100);
 boundary.slots.A1.qty = 0;
 blocked("buy");
 assert.equal(act(boundary, "cancel").returned, 600);
+
+const cashMachine = initial();
+cashMachine.slots.A1.price = 225;
+function checkCash(expected) {
+  const cash = context.api.cashSummary(cashMachine);
+  assert.equal(cash.balance, expected);
+  assert.equal(cash.balance, cash.sales + cashMachine.credit);
+  assert.deepEqual(
+    { ...context.api.cashSummary(JSON.parse(JSON.stringify(cashMachine))) },
+    { ...cash },
+  );
+}
+checkCash(0);
+act(cashMachine, "pay", null, 500);
+act(cashMachine, "pick", "A1");
+checkCash(500);
+act(cashMachine, "buy");
+checkCash(225);
+act(cashMachine, "pay", null, 100);
+checkCash(325);
+act(cashMachine, "cancel");
+act(cashMachine, "buy");
+act(cashMachine, "enter");
+act(cashMachine, "shuffle");
+act(cashMachine, "exit");
+checkCash(225);
+cashMachine.slots.A1.price = 100;
+act(cashMachine, "pay", null, 100);
+act(cashMachine, "pick", "A1");
+act(cashMachine, "buy");
+checkCash(325);
+assert.deepEqual(
+  { ...context.api.cashSummary(cashMachine) },
+  {
+    inserted: 700,
+    change: 275,
+    refunds: 100,
+    sales: 325,
+    credit: 0,
+    balance: 325,
+  },
+);

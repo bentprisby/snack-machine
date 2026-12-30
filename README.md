@@ -44,3 +44,7 @@ The site serves pre-rendered SVGs. After editing a chart, render its Mermaid sou
 ## Run locally
 
 Run `python3 -m http.server 8080 --bind 127.0.0.1` and open http://localhost:8080. Test with `node test.cjs`.
+
+## Cash in machine
+
+Open **Cash in machine** beside the simulator or **View live cash balance** in Data model. Starting from zero, accepted payments increase the balance. Change and refunds reduce it. The balance equals completed sales plus refundable customer credit. The simulator uses the activity log saved in this browser and assumes unlimited change. It tracks total value, with no denomination inventory or operator withdrawals.

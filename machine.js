@@ -162,3 +162,21 @@ function act(m, type, id = null, value = null) {
   m.events.unshift(event);
   return event;
 }
+
+// The activity log persists across reloads, including sessions from older versions.
+function cashSummary(m) {
+  let inserted = 0,
+    change = 0,
+    refunds = 0,
+    sales = 0;
+  for (const event of m.events) {
+    if (event.type === "pay") inserted += event.amount;
+    if (event.type === "cancel") refunds += event.returned;
+    if (event.type === "buy") {
+      sales += event.amount;
+      change += event.returned;
+    }
+  }
+  const balance = inserted - change - refunds;
+  return { inserted, change, refunds, sales, credit: m.credit, balance };
+}
