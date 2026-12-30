@@ -19,6 +19,12 @@ require("node:vm").runInNewContext(
   context,
 );
 const { act, m, state, docs } = context.api;
+for (const hash of ["", "#simulator", "#simulator/cash"]) {
+  context.location.hash = hash;
+  context.render();
+  assert.match(root.innerHTML, /class="log cash-button" onclick="popup\(cashPanel\(\)\)"/);
+}
+context.location.hash = "";
 assert.equal(docs.design, undefined);
 assert.doesNotMatch(fs.readFileSync("index.html", "utf8"), /#design/);
 assert.doesNotMatch(

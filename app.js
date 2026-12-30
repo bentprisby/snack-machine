@@ -424,10 +424,6 @@ function render() {
   app.innerHTML = Object.hasOwn(docs, page)
     ? "<article>" + docs[page](key) + "</article>"
     : simulator();
-  if (page === "simulator" && detail === "cash") {
-    history.replaceState(null, "", "#simulator");
-    popup(cashPanel());
-  }
   if (page === "code") openReader(document.getElementById("reader"), key);
   if (page === "states" || page === "present")
     app.querySelector(".heading a").hash =
