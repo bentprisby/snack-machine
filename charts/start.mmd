@@ -20,7 +20,9 @@ config:
 flowchart LR
   start([Open or reload]) --> saved{Saved data?}
   saved -->|No| fresh[Create 35 slots<br/>Clear credit and log] --> idle([Idle])
-  saved -->|Yes| restore[Restore slots, session<br/>and activity history] --> mode{In service?}
+  saved -->|Yes| restore[Restore slots, session<br/>and activity history] --> wait{Delivery pending?}
+  wait -->|Yes| pending([Resume Dispensing])
+  wait -->|No| mode{In service?}
   mode -->|Yes| service([Service])
   mode -->|No| pick{Snack chosen?}
   pick -->|No| cash{Any credit?}
@@ -30,7 +32,7 @@ flowchart LR
   price -->|No| selected([Selected])
   price -->|Yes| ready([Ready])
   class start origin
-  class idle,service,funded,selected,ready result
+  class pending,idle,service,funded,selected,ready result
   classDef origin fill:#22231f,color:#ffffff,stroke:#22231f
   classDef result fill:#ffe7da,color:#22231f,stroke:#ed5728,stroke-width:2px
   classDef blocked fill:#fce9e7,color:#912816,stroke:#b74734

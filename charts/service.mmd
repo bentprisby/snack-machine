@@ -19,7 +19,7 @@ config:
 ---
 flowchart LR
   start([Open Service]) --> idle{Idle?}
-  idle -->|No| block[Entry blocked<br/>Buy or cancel first]
+  idle -->|No| block[Entry blocked<br/>Finish transaction first]
   idle -->|Yes| service([Service])
   service -->|Edit a slot| valid{Valid slot, price<br/>and stock?}
   valid -->|Yes| save[Save price and stock]
@@ -27,6 +27,7 @@ flowchart LR
   service -->|Randomize| confirm{Confirm?}
   confirm -->|Yes| shuffle[Replace all 35 prices]
   confirm -->|No| keep[Keep all prices]
+  service -->|Clear jam| check[Check and restore item<br/>Reopen affected slot] --> stay
   service -->|Done| exit([Idle])
   service -->|Customer action| pause[Sales paused]
   save & reject & shuffle & keep & pause --> stay([Stay in Service])

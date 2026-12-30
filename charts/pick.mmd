@@ -18,11 +18,11 @@ config:
     padding: 7
 ---
 flowchart LR
-  start([Choose a slot]) --> valid{Slot exists?}
+  start([Choose a slot]) --> valid{Slot exists and<br/>not dispensing?}
   valid -->|No| block[Keep prior choice<br/>and credit]
   valid -->|Yes| mode{In service?}
   mode -->|Yes| edit[Open stock and<br/>price editor] --> service([Service])
-  mode -->|No| stock{Any stock?}
+  mode -->|No| stock{Stocked and<br/>not jammed?}
   stock -->|No| block
   stock -->|Yes| choose[Select this slot<br/>Keep all credit]
   choose --> price{Credit covers<br/>the price?}

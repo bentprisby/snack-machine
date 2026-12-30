@@ -2,7 +2,7 @@ stateDiagram-v2
     direction LR
     [*] --> Idle
     Idle --> Service : Enter service
-    Service --> Service : Save or randomize
+    Service --> Service : Save, clear jam or randomize
     Service --> Idle : Exit
     Idle --> Funded : Pay
     Funded --> Funded : Pay
@@ -15,8 +15,11 @@ stateDiagram-v2
     Ready --> Ready : Pay or pick · covered
     Ready --> Selected : Pick · short
     Selected --> Idle : Cancel
-    Ready --> Idle : Buy or cancel
+    Ready --> Idle : Cancel
+    Ready --> Dispensing : Buy
+    Dispensing --> Idle : Delivered · sale and change
+    Dispensing --> Idle : Timeout · refund and lock slot
     classDef dark fill:#24251f,color:#fff,stroke:#24251f
     classDef buy fill:#ff5729,color:#161712,stroke:#ff5729
     class Idle dark
-    class Ready buy
+    class Dispensing buy

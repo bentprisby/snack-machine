@@ -17,7 +17,7 @@ const guide = [
   [
     "function state",
     "Current state",
-    "Service pauses purchases. With a snack selected, enough credit means Ready. Otherwise the machine is Selected. Without a snack, credit means Funded and zero means Idle.",
+    "Pending delivery takes priority. Service pauses purchases. With a snack selected, enough credit means Ready. Otherwise the machine is Selected. Without a snack, credit means Funded and zero means Idle.",
   ],
   [
     "const money",
@@ -27,7 +27,7 @@ const guide = [
   [
     "function act",
     "Route an action",
-    "Remember the starting state and look up both the requested and selected slots. During Service, only saving a slot, randomizing prices and exiting are allowed. Rejected actions return before the log is updated.",
+    "Remember the starting state and look up both the requested and selected slots. During Service, only editing slots, clearing jams, randomizing prices and exiting are allowed. Rejected actions return before the log is updated.",
   ],
   [
     'case "enter"',
@@ -45,9 +45,14 @@ const guide = [
     "Save both fields together for an existing slot. The price must be 100 to 550 whole cents. Stock must be a whole number between the current count and 10. An invalid field blocks the entire save.",
   ],
   [
+    'case "clear"',
+    "Reopen a jammed slot",
+    "Only an operator in Service can clear a jam. Check the count and return the stuck item to its slot first.",
+  ],
+  [
     'case "pick"',
     "Choose a snack",
-    "Reject missing or sold-out slots without losing the previous choice. A valid pick keeps all credit. The selected price determines whether the machine is Selected or Ready.",
+    "Reject missing, jammed or sold-out slots without losing the previous choice. A valid pick keeps all credit. The selected price determines whether the machine is Selected or Ready.",
   ],
   [
     'case "pay"',
@@ -57,12 +62,22 @@ const guide = [
   [
     'case "cancel"',
     "Refund",
-    "Cancel clears a selection even at zero credit. Refund returns all credit. Both return to Idle without changing stock. Idle and Service block cancellation.",
+    "Cancel clears a selection even at zero credit. Refund returns all credit. Both return to Idle without changing stock. Idle, Service and Dispensing block cancellation.",
+  ],
+  [
+    'case "dispense"',
+    "Start dispensing",
+    "Buy starts a pending attempt. The simulator waits two seconds for a drop or five seconds for a timeout. The selection and credit remain locked.",
+  ],
+  [
+    'case "jam"',
+    "Sensor timeout",
+    "Return the entire credit, mark the slot as jammed and record no sale. Clearing the pending attempt prevents duplicate refunds.",
   ],
   [
     'case "buy"',
     "Complete a purchase",
-    "Require Ready and check stock again. Dispense one item, return any excess credit and clear the selection and balance. Exact payment returns zero. The last item leaves the slot sold out.",
+    "Only a matching delivery confirmation can complete the pending attempt. Dispense one item, return any excess credit and clear the selection and balance. Exact payment returns zero. The last item leaves the slot sold out.",
   ],
   [
     "const event =",
@@ -101,11 +116,12 @@ const chartSections = {
     "function cashSummary",
   ],
   start: ["const initial", "const randomPrice", "const catalog"],
-  service: ['case "enter"', 'case "shuffle"', 'case "save"'],
+  service: ['case "enter"', 'case "clear"', 'case "shuffle"', 'case "save"'],
   pick: ['case "pick"'],
   pay: ['case "pay"'],
   cancel: ['case "cancel"'],
-  buy: ['case "buy"'],
+  buy: ['case "dispense"'],
+  delivery: ['case "jam"', 'case "buy"'],
 };
 async function openReader(reader, chart) {
   reader.innerHTML = `<div class="reader-tools">
@@ -115,7 +131,7 @@ async function openReader(reader, chart) {
   const part = reader.querySelector("select");
   const area = reader.querySelector(".excerpt");
   try {
-    const res = await fetch("machine.js?v=4");
+    const res = await fetch("machine.js?v=5");
     if (!res.ok) throw Error();
     const text = await res.text();
     const parts = sections(text);

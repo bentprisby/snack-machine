@@ -15,14 +15,17 @@ require("node:vm").runInNewContext(
   fs.readFileSync("machine.js", "utf8") +
     "\n" +
     fs.readFileSync("app.js", "utf8") +
-    "\nthis.api={act,m,cashSummary,state,docs,initial,flows,flowPanel}",
+    "\nthis.api={markets,priceFor,act,m,cashSummary,state,docs,initial,flows,flowPanel}",
   context,
 );
 const { act, m, state, docs } = context.api;
 for (const hash of ["", "#simulator", "#simulator/cash"]) {
   context.location.hash = hash;
   context.render();
-  assert.match(root.innerHTML, /class="log cash-button" onclick="popup\(cashPanel\(\)\)"/);
+  assert.match(
+    root.innerHTML,
+    /class="log cash-button" onclick="popup\(cashPanel\(\)\)"/,
+  );
 }
 context.location.hash = "";
 assert.equal(docs.design, undefined);
@@ -48,7 +51,11 @@ assert.equal(examples.length, 4);
 const [slots, session, savedSale, cashExample] = examples;
 const demo = { slots, ...session, events: [] };
 assert.equal(state(demo), "Ready");
-const saleExample = act(demo, "buy");
+function complete(machine) {
+  if (!act(machine, "dispense")) return;
+  return act(machine, "buy", machine.id, machine.pending.attempt);
+}
+const saleExample = complete(demo);
 assert.deepEqual({ ...saleExample, time: savedSale.time }, savedSale);
 assert.equal(demo.slots.A2.qty, 4);
 assert.equal(demo.id, null);
@@ -77,10 +84,10 @@ doAction("save", "B1", { qty: 1, price: 550 });
 doAction("exit");
 doAction("pick", "B1");
 doAction("pay", null, 500);
-assert.equal(doAction("buy"), undefined);
+assert.equal(complete(m), undefined);
 doAction("pay", null, 100);
 assert.equal(state(m), "Ready");
-assert.equal(doAction("buy").returned, 50);
+assert.equal(complete(m).returned, 50);
 assert.equal(m.slots.B1.qty, 0);
 assert.equal(state(m), "Idle");
 assert.equal(m.credit, 0);
@@ -91,7 +98,7 @@ for (const view of [docs.states(), docs.present()]) {
     view,
     /Explore nodes|state-map|<p>|Transaction rules|What each state means/,
   );
-  assert.equal(view.match(/data-flow=/g).length, 7);
+  assert.equal(view.match(/data-flow=/g).length, 8);
 }
 for (const key of Object.keys(context.api.flows)) {
   assert.doesNotMatch(context.api.flowPanel(key), /<p>|map-key/);
@@ -109,7 +116,7 @@ require("node:vm").runInNewContext(
 assert.match(docs.code(), /id="reader"/);
 const raw = fs.readFileSync("machine.js", "utf8");
 const parts = context.reader.sections(raw);
-assert.equal(parts.length, 15);
+assert.equal(parts.length, 18);
 assert.equal(parts.map((p) => p.text).join("\n"), raw);
 const stories = docs.stories();
 const edgeCases = stories.split("<h2>Edge cases</h2>")[1];
@@ -153,7 +160,7 @@ for (let price = 100; price <= 550; price++) {
     m.credit = credit;
     m.id = "A1";
     slot.qty = 2;
-    const sale = doAction("buy");
+    const sale = complete(m);
     if (credit < price) {
       assert.equal(sale, undefined);
       assert.equal(slot.qty, 2);
@@ -184,8 +191,8 @@ doAction("pick", "A1");
 assert.equal(doAction("cancel").returned, 500);
 doAction("pay", null, 500);
 doAction("pick", "A1");
-assert.equal(doAction("buy").returned, 175);
-assert.equal(doAction("buy"), undefined);
+assert.equal(complete(m).returned, 175);
+assert.equal(complete(m), undefined);
 assert.equal(doAction("pick", "A1"), undefined);
 
 // Exercise each matrix cell with real actions, including both price outcomes.
@@ -200,12 +207,15 @@ const transitions = [
     "Enter service",
     "Save / randomize",
     "Exit",
+    "Delivered",
+    "Timeout",
   ],
-  ["Idle", "Funded", "Selected", "—", "—", "Service", "—", "—"],
-  ["Funded", "Funded", "Check", "—", "Idle", "—", "—", "—"],
-  ["Selected", "Check", "Check", "—", "Idle", "—", "—", "—"],
-  ["Ready", "Ready", "Check", "Idle", "Idle", "—", "—", "—"],
-  ["Service", "—", "—", "—", "—", "—", "Service", "Idle"],
+  ["Idle", "Funded", "Selected", "—", "—", "Service", "—", "—", "—", "—"],
+  ["Funded", "Funded", "Check", "—", "Idle", "—", "—", "—", "—", "—"],
+  ["Selected", "Check", "Check", "—", "Idle", "—", "—", "—", "—", "—"],
+  ["Ready", "Ready", "Check", "Dispensing", "Idle", "—", "—", "—", "—", "—"],
+  ["Service", "—", "—", "—", "—", "—", "Service", "Idle", "—", "—"],
+  ["Dispensing", "—", "—", "—", "—", "—", "—", "—", "Idle", "Idle"],
 ];
 const samples = {
   Idle: [null, 0],
@@ -213,6 +223,7 @@ const samples = {
   Selected: ["A2", 200],
   Ready: ["A1", 200],
   Service: [null, 0],
+  Dispensing: ["A1", 200],
 };
 const actions = [
   [
@@ -223,11 +234,13 @@ const actions = [
     ["pick", "A1"],
     ["pick", "A2"],
   ],
-  [["buy"]],
+  [["dispense"]],
   [["cancel"]],
   [["enter"]],
   [["save", "A1", { qty: 10, price: 350 }], ["shuffle"]],
   [["exit"]],
+  [["buy", "A1", 1]],
+  [["jam", "A1", 1]],
 ];
 const observed = new Set();
 for (const [from, ...cells] of transitions.slice(1)) {
@@ -240,6 +253,7 @@ for (const [from, ...cells] of transitions.slice(1)) {
       machine.slots.A2.price = 300;
       [machine.id, machine.credit] = samples[from];
       machine.service = from === "Service";
+      if (from === "Dispensing") machine.pending = { attempt: 1 };
       assert.equal(state(machine), from);
       const before = JSON.stringify(machine);
       const event = act(machine, ...args);
@@ -267,7 +281,7 @@ const diagram = fs.readFileSync("vend.mmd", "utf8");
 assert.match(diagram, /\[\*\] --> Idle/);
 assert.deepEqual(new Set(diagram.match(/\w+ --> \w+/g)), observed);
 console.log(
-  "All checks passed: 35 matrix cells and " +
+  "All checks passed: 54 matrix cells and " +
     observed.size +
     " distinct state pairs.",
 );
@@ -304,7 +318,7 @@ act(boundary, "pick", "A1");
 act(boundary, "pay", null, 500);
 act(boundary, "pay", null, 100);
 boundary.slots.A1.qty = 0;
-blocked("buy");
+blocked("dispense");
 assert.equal(act(boundary, "cancel").returned, 600);
 
 const cashMachine = initial();
@@ -322,12 +336,12 @@ checkCash(0);
 act(cashMachine, "pay", null, 500);
 act(cashMachine, "pick", "A1");
 checkCash(500);
-act(cashMachine, "buy");
+complete(cashMachine);
 checkCash(225);
 act(cashMachine, "pay", null, 100);
 checkCash(325);
 act(cashMachine, "cancel");
-act(cashMachine, "buy");
+complete(cashMachine);
 act(cashMachine, "enter");
 act(cashMachine, "shuffle");
 act(cashMachine, "exit");
@@ -335,7 +349,7 @@ checkCash(225);
 cashMachine.slots.A1.price = 100;
 act(cashMachine, "pay", null, 100);
 act(cashMachine, "pick", "A1");
-act(cashMachine, "buy");
+complete(cashMachine);
 checkCash(325);
 assert.deepEqual(
   { ...context.api.cashSummary(cashMachine) },
@@ -348,3 +362,34 @@ assert.deepEqual(
     balance: 325,
   },
 );
+
+const jammed = initial();
+act(jammed, "pay", null, 500);
+jammed.slots.A1.price = 225;
+act(jammed, "pick", "A1");
+act(jammed, "dispense", null, true);
+const restored = JSON.parse(JSON.stringify(jammed));
+const attempt = restored.pending.attempt;
+assert.equal(state(restored), "Dispensing");
+assert.equal(act(restored, "buy", "A1", attempt + 1), undefined);
+assert.equal(act(restored, "jam", "A2", attempt), undefined);
+assert.equal(act(restored, "jam", "A1", attempt).returned, 500);
+assert.equal(act(restored, "buy", "A1", attempt), undefined);
+assert.equal(act(restored, "jam", "A1", attempt), undefined);
+assert.equal(restored.slots.A1.qty, 7);
+assert.equal(restored.slots.A1.jammed, true);
+assert.equal(context.api.cashSummary(restored).balance, 0);
+assert.equal(context.api.cashSummary(restored).refunds, 500);
+assert.equal(act(restored, "pick", "A1"), undefined);
+assert.equal(act(restored, "clear", "A1"), undefined);
+act(restored, "enter");
+act(restored, "clear", "A1");
+act(restored, "exit");
+assert.ok(act(restored, "pick", "A1"));
+assert.equal(
+  context.api.markets.reduce((sum, r) => sum + r.count, 0),
+  1000,
+);
+assert.equal(context.api.priceFor(context.api.markets[0], 40).price, 200);
+assert.equal(context.api.priceFor(context.api.markets[2], 40).price, 225);
+assert.match(docs.features(), /Additional Feature Implementation/);

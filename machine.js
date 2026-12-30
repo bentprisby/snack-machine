@@ -43,9 +43,11 @@ const initial = () => ({
   credit: 0,
   id: null,
   service: false,
+  pending: null,
   events: [],
 });
 function state(m) {
+  if (m.pending) return "Dispensing";
   if (m.service) return "Service";
   if (m.id) return m.credit >= m.slots[m.id].price ? "Ready" : "Selected";
   return m.credit ? "Funded" : "Idle";
@@ -58,7 +60,11 @@ function act(m, type, id = null, value = null) {
   let message,
     amount = 0,
     returned = 0;
-  if (m.service && !["exit", "save", "shuffle"].includes(type)) return;
+  const sensor = type === "buy" || type === "jam";
+  if (m.pending && (!sensor || id !== m.id || value !== m.pending.attempt))
+    return;
+  if (sensor && !m.pending) return;
+  if (m.service && !["exit", "save", "shuffle", "clear"].includes(type)) return;
   switch (type) {
     case "enter":
       if (from !== "Idle") return;
@@ -109,8 +115,13 @@ function act(m, type, id = null, value = null) {
         money(value.price);
       Object.assign(slot, { price: value.price, qty: value.qty });
       break;
+    case "clear":
+      if (!m.service || !slot?.jammed) return;
+      delete slot.jammed;
+      message = id + " · Jam cleared and slot reopened";
+      break;
     case "pick":
-      if (!slot?.qty) return;
+      if (!slot?.qty || slot.jammed) return;
       m.id = id;
       message = "Selected " + id + " · " + slot.name;
       break;
@@ -129,8 +140,31 @@ function act(m, type, id = null, value = null) {
       m.credit = 0;
       m.id = null;
       break;
+    case "dispense":
+      if (from !== "Ready" || !current.qty || current.jammed) return;
+      id = m.id;
+      // Simulate an exit sensor after 2 seconds or a timeout after 5.
+      m.pending = {
+        attempt: m.events.length + 1,
+        blocked: value === true,
+        due: Date.now() + (value === true ? 5000 : 2000),
+      };
+      message = id + " · Dispensing " + current.name;
+      break;
+    case "jam":
+      current.jammed = true;
+      m.pending = null;
+      returned = m.credit;
+      m.credit = 0;
+      m.id = null;
+      message =
+        id +
+        " · Delivery timed out · Refunded " +
+        money(returned) +
+        " · Service required";
+      break;
     case "buy":
-      if (from !== "Ready" || !current.qty) return;
+      m.pending = null;
       id = m.id;
       amount = current.price;
       returned = m.credit - amount;
@@ -171,7 +205,8 @@ function cashSummary(m) {
     sales = 0;
   for (const event of m.events) {
     if (event.type === "pay") inserted += event.amount;
-    if (event.type === "cancel") refunds += event.returned;
+    if (event.type === "cancel" || event.type === "jam")
+      refunds += event.returned;
     if (event.type === "buy") {
       sales += event.amount;
       change += event.returned;

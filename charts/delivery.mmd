@@ -1,0 +1,36 @@
+---
+config:
+  theme: base
+  layout: dagre
+  htmlLabels: false
+  themeVariables:
+    fontFamily: Arial
+    fontSize: 17px
+    primaryColor: '#f6f5ee'
+    primaryBorderColor: '#77786f'
+    primaryTextColor: '#22231f'
+    lineColor: '#595b55'
+    edgeLabelBackground: '#ffffff'
+  flowchart:
+    curve: linear
+    rankSpacing: 26
+    nodeSpacing: 30
+    padding: 7
+---
+flowchart LR
+  start([Dispensing]) --> sense{Item fully<br/>through?}
+  sense -->|Yes| sale[Record sale<br/>Stock minus one]
+  sale --> change[Return excess credit<br/>or zero if exact]
+  sense -->|No| deadline{5 seconds<br/>elapsed?}
+  deadline -->|No| sense
+  deadline -->|Yes| refund[Refund all credit<br/>No sale]
+  refund --> lock[Lock slot<br/>Flag for service]
+  lock --> reset[Clear selection<br/>and credit]
+  change --> reset
+  reset --> idle([Idle])
+  class start origin
+  class lock,refund blocked
+  class idle result
+  classDef origin fill:#22231f,color:#ffffff,stroke:#22231f
+  classDef result fill:#ffe7da,color:#22231f,stroke:#ed5728,stroke-width:2px
+  classDef blocked fill:#fce9e7,color:#912816,stroke:#b74734

@@ -18,7 +18,7 @@ config:
     padding: 7
 ---
 flowchart LR
-  start([Add cash]) --> mode{In service?}
+  start([Add cash]) --> mode{Service or<br/>Dispensing?}
   mode -->|Yes| block[Reject payment<br/>Keep prior state]
   mode -->|No| valid{Accepted<br/>coin or bill?}
   valid -->|No| block

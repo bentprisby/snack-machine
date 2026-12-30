@@ -19,7 +19,7 @@ config:
 ---
 flowchart LR
   start([Cancel or refund]) --> mode{Current state?}
-  mode -->|Idle or Service| block[No active purchase<br/>Keep prior state]
+  mode -->|Idle, Service or Dispensing| block[Cancel unavailable<br/>Keep prior state]
   mode -->|Funded or Ready| refund[Return full credit]
   mode -->|Selected| cash{Any credit?}
   cash -->|Yes| refund
